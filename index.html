@@ -55,7 +55,7 @@ body:not(.locked) .lockb{background:rgba(0,0,0,.25)!important;border-color:trans
 </style>
 <header class="hd">
   <div class="in">
-    <div><h1><span data-t="title">Aisle Finder</span><span class="part" data-t="partName">Floor &amp; Management</span></h1><span class="cnt" id="count"></span></div>
+    <div><h1><span data-t="title">Aisle Finder</span><span class="part" data-t="partName">Floor &amp; Management</span></h1><span class="cnt" id="count"></span><span class="cnt" id="sync" style="font-size:13px"></span></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="lockb" id="lockBtn"></button><div class="lang" role="group" aria-label="Language / Taal"><button type="button" data-lang="en">EN</button><button type="button" data-lang="af">AF</button></div></div>
   </div>
   <nav class="tabs" id="tabs">
@@ -408,7 +408,7 @@ dup:'That barcode is already on the list as',numErr:'Must be a number, like 89.9
 price:'Price',noPrice:'No price',addPrice:'Add price',changePrice:'Change price',updated:'Updated',now:'Now',newPrice:'New price (R)',
 stock:'Stock',notCounted:'Not counted',lowStock:'Running low',outStock:'Out of stock',newCount:'Stock count',setCount:'Count stock',warnAt:'warn at',
 bb:'Best before',noDate:'No date',expired:'Expired',daysLeft:'days left',dayLeft:'day left',todayW:'Today',setDate:'Set date',changeDate:'Change date',clearDate:'Remove date',naShort:'N/A',batchesT:'Best before batches',batchHelp:'Add a line for each batch on the shelf. When a batch is sold out or taken off the shelf, remove it.',addBatch:'Add batch',lotNo:'Batch / lot no.',qtyOpt:'How many',removeBatch:'Remove',manageBatches:'Batches & dates',batchGone:'Batch gone',batchW:'batch',batchesW:'batches',lotW:'lot',noBatches:'No dates yet',naLong:'N/A, no expiry date',naText:'N/A',grpNA:'N/A, no expiry date',newDate:'Best before date',
-bcs_ok:'Scans fine',bcs_sticker:'Needs sticker',bcs_ho:'Head office to fix',bcs_:'Not tested yet',alUnt:'barcodes not tested yet',tShelves:'Shelves',tReports:'Reports',tPromos:'Promotions',showMore:'Show more',sendTo:'Send to (email address)',emailX:'Email with Excel file',emailT:'Email as text',emailHelp:'"Email with Excel file" lets you pick Gmail or Outlook and attaches the report. "Email as text" puts the report in the email itself.',emailShared:'Pick your email app. The Excel file is attached: type or check the address and press send.',emailOpened:'Your email app should open with the report filled in. Check it and press send.',emailNoShare:'Attaching files is not possible here, so the report was put in the email as text instead.',emailMore:'…more lines in the Excel download.',addPromo:'Add promotion',editPromo:'Edit promotion',pTitle:'Promotion name',pPrice:'Promo price (R)',pWas:'Normal price (R)',pStart:'Starts',pEnd:'Ends',pDetails:'Details (deal, conditions, where to put signs)',pProducts:'Products on this promotion',pSearchPh:'Type a product name, code or barcode to add it',pActive:'On promotion now',pUp:'Coming up',pEnded:'Ended',promoW:'PROMO',endsIn:'Ends in',startsIn:'Starts in',endsToday:'Ends today',daysW:'days',dayW:'day',noPromos:'No promotions yet.',pDateErr:'The end date must be on or after the start date.',until:'until',brandAll:'All brands',repBrandSum:'Brand summary',dlXlsx:'Download Excel',dlAll:'All reports in one Excel file',cProducts:'Products',cExpB:'Expired batches',cBarProb:'Barcode problems',makingX:'Making Excel file…',xlsxFail:'Could not make the Excel file (it needs internet). Saved as a CSV file instead, which Excel also opens.',repHelp:'Reports show the list as it is right now. Print or download them to keep a record.',repStock:'Stock report',repExp:'Expiry date report',repScan:'Barcode scanning report',repAll:'Everything',repProb:'Only problems',print:'Print',dlCsv:'Download for Excel',copyRep:'Copy as text',generated:'Made on',cProduct:'Product',cQty:'In stock',cMin:'Warn at',cStatus:'Status',cDays:'Days left',cLot:'Lot',okW:'OK',countedN:'counted',totalN:'products',printBlocked:'Printing is blocked here. Open the app in Chrome to print, or use Download or Copy.',dlDone:'File saved (check Downloads). If nothing downloaded, use Copy as text.',shelfHelp:'Pick an aisle to see each shelf and every warning on it. Handy when packing a shelf.',noShelf:'No shelf set',warnsW:'warnings',warnW:'warning',allOk:'All fine',wSoon:'Near best before',sameSpotShort:'Shared spot',sameSpotWarn:'Warning: this aisle and shelf is already used by',saveAnyway:'Save anyway',alsoHere:'Also on this spot',untested:'Not tested',
+bcs_ok:'Scans fine',bcs_sticker:'Needs sticker',bcs_ho:'Head office to fix',bcs_:'Not tested yet',alUnt:'barcodes not tested yet',tShelves:'Shelves',tReports:'Reports',tPromos:'Promotions',syncOk:'Shared list up to date',syncSaving:'Saving to the shared list…',syncLogin:'{n} changes waiting: manager login sends them',syncOffline:'No internet: {n} changes will be sent when back online',syncOfflineView:'No internet: showing the last saved list',syncErr:'Could not save to the shared list. Trying again soon.',pinExists:'A manager PIN is already set for the shared list. Enter it.',needNet:'Setting a PIN needs internet. Try again when online.',pinCloudErr:'Could not reach the shared list. Try again.',showMore:'Show more',sendTo:'Send to (email address)',emailX:'Email with Excel file',emailT:'Email as text',emailHelp:'"Email with Excel file" lets you pick Gmail or Outlook and attaches the report. "Email as text" puts the report in the email itself.',emailShared:'Pick your email app. The Excel file is attached: type or check the address and press send.',emailOpened:'Your email app should open with the report filled in. Check it and press send.',emailNoShare:'Attaching files is not possible here, so the report was put in the email as text instead.',emailMore:'…more lines in the Excel download.',addPromo:'Add promotion',editPromo:'Edit promotion',pTitle:'Promotion name',pPrice:'Promo price (R)',pWas:'Normal price (R)',pStart:'Starts',pEnd:'Ends',pDetails:'Details (deal, conditions, where to put signs)',pProducts:'Products on this promotion',pSearchPh:'Type a product name, code or barcode to add it',pActive:'On promotion now',pUp:'Coming up',pEnded:'Ended',promoW:'PROMO',endsIn:'Ends in',startsIn:'Starts in',endsToday:'Ends today',daysW:'days',dayW:'day',noPromos:'No promotions yet.',pDateErr:'The end date must be on or after the start date.',until:'until',brandAll:'All brands',repBrandSum:'Brand summary',dlXlsx:'Download Excel',dlAll:'All reports in one Excel file',cProducts:'Products',cExpB:'Expired batches',cBarProb:'Barcode problems',makingX:'Making Excel file…',xlsxFail:'Could not make the Excel file (it needs internet). Saved as a CSV file instead, which Excel also opens.',repHelp:'Reports show the list as it is right now. Print or download them to keep a record.',repStock:'Stock report',repExp:'Expiry date report',repScan:'Barcode scanning report',repAll:'Everything',repProb:'Only problems',print:'Print',dlCsv:'Download for Excel',copyRep:'Copy as text',generated:'Made on',cProduct:'Product',cQty:'In stock',cMin:'Warn at',cStatus:'Status',cDays:'Days left',cLot:'Lot',okW:'OK',countedN:'counted',totalN:'products',printBlocked:'Printing is blocked here. Open the app in Chrome to print, or use Download or Copy.',dlDone:'File saved (check Downloads). If nothing downloaded, use Copy as text.',shelfHelp:'Pick an aisle to see each shelf and every warning on it. Handy when packing a shelf.',noShelf:'No shelf set',warnsW:'warnings',warnW:'warning',allOk:'All fine',wSoon:'Near best before',sameSpotShort:'Shared spot',sameSpotWarn:'Warning: this aisle and shelf is already used by',saveAnyway:'Save anyway',alsoHere:'Also on this spot',untested:'Not tested',
 alLow:'running low',alDates:'near or past best before',alBar:'barcodes to sort out',
 stockHelp:'Tap − or + when stock comes in or goes out, or tap the number to type the count. Set the warning level for each product in Edit.',
 fAll:'All',fLow:'Running low',fCounted:'Counted',noneHere:'Nothing here.',allGood:'All good, nothing is running low.',
@@ -434,7 +434,7 @@ dup:'Daardie strepieskode is reeds op die lys as',numErr:'Moet ’n getal wees, 
 price:'Prys',noPrice:'Geen prys',addPrice:'Voeg prys by',changePrice:'Verander prys',updated:'Opgedateer',now:'Nou',newPrice:'Nuwe prys (R)',
 stock:'Voorraad',notCounted:'Nie getel nie',lowStock:'Raak min',outStock:'Uit voorraad',newCount:'Voorraadtelling',setCount:'Tel voorraad',warnAt:'waarsku by',
 bb:'Beste voor',noDate:'Geen datum',expired:'Verval',daysLeft:'dae oor',dayLeft:'dag oor',todayW:'Vandag',setDate:'Stel datum',changeDate:'Verander datum',clearDate:'Verwyder datum',naShort:'N.v.t.',batchesT:'Beste voor per lot',batchHelp:'Voeg ’n lyn by vir elke lot op die rak. Verwyder ’n lot wanneer dit uitverkoop is of van die rak af gehaal word.',addBatch:'Voeg lot by',lotNo:'Lotnommer',qtyOpt:'Hoeveel',removeBatch:'Verwyder',manageBatches:'Lotte en datums',batchGone:'Lot is weg',batchW:'lot',batchesW:'lotte',lotW:'lot',noBatches:'Nog geen datums',naLong:'N.v.t., geen vervaldatum',naText:'N.v.t.',grpNA:'N.v.t., geen vervaldatum',newDate:'Beste voor datum',
-bcs_ok:'Skandeer reg',bcs_sticker:'Benodig plakker',bcs_ho:'Hoofkantoor moet regmaak',bcs_:'Nog nie getoets nie',alUnt:'strepieskodes nog nie getoets nie',tShelves:'Rakke',tReports:'Verslae',tPromos:'Promosies',showMore:'Wys meer',sendTo:'Stuur na (e-posadres)',emailX:'E-pos met Excel-lêer',emailT:'E-pos as teks',emailHelp:'"E-pos met Excel-lêer" laat jou Gmail of Outlook kies en heg die verslag aan. "E-pos as teks" sit die verslag in die e-pos self.',emailShared:'Kies jou e-pos-app. Die Excel-lêer is aangeheg: tik of kontroleer die adres en druk stuur.',emailOpened:'Jou e-pos-app behoort oop te maak met die verslag ingevul. Kontroleer dit en druk stuur.',emailNoShare:'Lêers kan nie hier aangeheg word nie, so die verslag is eerder as teks in die e-pos gesit.',emailMore:'…meer lyne in die Excel-aflaai.',addPromo:'Voeg promosie by',editPromo:'Wysig promosie',pTitle:'Promosienaam',pPrice:'Promosieprys (R)',pWas:'Gewone prys (R)',pStart:'Begin',pEnd:'Eindig',pDetails:'Besonderhede (aanbod, voorwaardes, waar om tekens te sit)',pProducts:'Produkte op hierdie promosie',pSearchPh:'Tik ’n produknaam, kode of strepieskode om dit by te voeg',pActive:'Nou op promosie',pUp:'Kom nog',pEnded:'Verby',promoW:'PROMOSIE',endsIn:'Eindig oor',startsIn:'Begin oor',endsToday:'Eindig vandag',daysW:'dae',dayW:'dag',noPromos:'Nog geen promosies nie.',pDateErr:'Die einddatum moet op of ná die begindatum wees.',until:'tot',brandAll:'Alle handelsname',repBrandSum:'Handelsnaam-opsomming',dlXlsx:'Laai Excel af',dlAll:'Alle verslae in een Excel-lêer',cProducts:'Produkte',cExpB:'Verval lotte',cBarProb:'Strepieskode-probleme',makingX:'Maak Excel-lêer…',xlsxFail:'Kon nie die Excel-lêer maak nie (dit het internet nodig). Eerder as CSV-lêer gestoor, wat Excel ook oopmaak.',repHelp:'Verslae wys die lys soos dit nou is. Druk of laai dit af om rekord te hou.',repStock:'Voorraadverslag',repExp:'Vervaldatumverslag',repScan:'Strepieskode-skanderingsverslag',repAll:'Alles',repProb:'Net probleme',print:'Druk',dlCsv:'Laai af vir Excel',copyRep:'Kopieer as teks',generated:'Gemaak op',cProduct:'Produk',cQty:'In voorraad',cMin:'Waarsku by',cStatus:'Status',cDays:'Dae oor',cLot:'Lot',okW:'Reg',countedN:'getel',totalN:'produkte',printBlocked:'Druk word hier geblokkeer. Maak die app in Chrome oop om te druk, of gebruik Laai af of Kopieer.',dlDone:'Lêer gestoor (kyk in Downloads). As niks afgelaai het nie, gebruik Kopieer as teks.',shelfHelp:'Kies ’n gang om elke rak en al sy waarskuwings te sien. Handig wanneer jy ’n rak pak.',noShelf:'Geen rak gestel nie',warnsW:'waarskuwings',warnW:'waarskuwing',allOk:'Alles reg',wSoon:'Naby beste voor',sameSpotShort:'Gedeelde plek',sameSpotWarn:'Waarskuwing: hierdie gang en rak word reeds gebruik deur',saveAnyway:'Stoor in elk geval',alsoHere:'Ook op hierdie plek',untested:'Nie getoets',
+bcs_ok:'Skandeer reg',bcs_sticker:'Benodig plakker',bcs_ho:'Hoofkantoor moet regmaak',bcs_:'Nog nie getoets nie',alUnt:'strepieskodes nog nie getoets nie',tShelves:'Rakke',tReports:'Verslae',tPromos:'Promosies',syncOk:'Gedeelde lys is op datum',syncSaving:'Stoor na die gedeelde lys…',syncLogin:'{n} veranderinge wag: bestuurder-aanmelding stuur dit',syncOffline:'Geen internet: {n} veranderinge word gestuur wanneer jy weer aanlyn is',syncOfflineView:'Geen internet: wys die laaste gestoorde lys',syncErr:'Kon nie na die gedeelde lys stoor nie. Probeer binnekort weer.',pinExists:'’n Bestuurders-PIN is reeds vir die gedeelde lys gestel. Tik dit in.',needNet:'Om ’n PIN te stel het internet nodig. Probeer weer wanneer jy aanlyn is.',pinCloudErr:'Kon nie die gedeelde lys bereik nie. Probeer weer.',showMore:'Wys meer',sendTo:'Stuur na (e-posadres)',emailX:'E-pos met Excel-lêer',emailT:'E-pos as teks',emailHelp:'"E-pos met Excel-lêer" laat jou Gmail of Outlook kies en heg die verslag aan. "E-pos as teks" sit die verslag in die e-pos self.',emailShared:'Kies jou e-pos-app. Die Excel-lêer is aangeheg: tik of kontroleer die adres en druk stuur.',emailOpened:'Jou e-pos-app behoort oop te maak met die verslag ingevul. Kontroleer dit en druk stuur.',emailNoShare:'Lêers kan nie hier aangeheg word nie, so die verslag is eerder as teks in die e-pos gesit.',emailMore:'…meer lyne in die Excel-aflaai.',addPromo:'Voeg promosie by',editPromo:'Wysig promosie',pTitle:'Promosienaam',pPrice:'Promosieprys (R)',pWas:'Gewone prys (R)',pStart:'Begin',pEnd:'Eindig',pDetails:'Besonderhede (aanbod, voorwaardes, waar om tekens te sit)',pProducts:'Produkte op hierdie promosie',pSearchPh:'Tik ’n produknaam, kode of strepieskode om dit by te voeg',pActive:'Nou op promosie',pUp:'Kom nog',pEnded:'Verby',promoW:'PROMOSIE',endsIn:'Eindig oor',startsIn:'Begin oor',endsToday:'Eindig vandag',daysW:'dae',dayW:'dag',noPromos:'Nog geen promosies nie.',pDateErr:'Die einddatum moet op of ná die begindatum wees.',until:'tot',brandAll:'Alle handelsname',repBrandSum:'Handelsnaam-opsomming',dlXlsx:'Laai Excel af',dlAll:'Alle verslae in een Excel-lêer',cProducts:'Produkte',cExpB:'Verval lotte',cBarProb:'Strepieskode-probleme',makingX:'Maak Excel-lêer…',xlsxFail:'Kon nie die Excel-lêer maak nie (dit het internet nodig). Eerder as CSV-lêer gestoor, wat Excel ook oopmaak.',repHelp:'Verslae wys die lys soos dit nou is. Druk of laai dit af om rekord te hou.',repStock:'Voorraadverslag',repExp:'Vervaldatumverslag',repScan:'Strepieskode-skanderingsverslag',repAll:'Alles',repProb:'Net probleme',print:'Druk',dlCsv:'Laai af vir Excel',copyRep:'Kopieer as teks',generated:'Gemaak op',cProduct:'Produk',cQty:'In voorraad',cMin:'Waarsku by',cStatus:'Status',cDays:'Dae oor',cLot:'Lot',okW:'Reg',countedN:'getel',totalN:'produkte',printBlocked:'Druk word hier geblokkeer. Maak die app in Chrome oop om te druk, of gebruik Laai af of Kopieer.',dlDone:'Lêer gestoor (kyk in Downloads). As niks afgelaai het nie, gebruik Kopieer as teks.',shelfHelp:'Kies ’n gang om elke rak en al sy waarskuwings te sien. Handig wanneer jy ’n rak pak.',noShelf:'Geen rak gestel nie',warnsW:'waarskuwings',warnW:'waarskuwing',allOk:'Alles reg',wSoon:'Naby beste voor',sameSpotShort:'Gedeelde plek',sameSpotWarn:'Waarskuwing: hierdie gang en rak word reeds gebruik deur',saveAnyway:'Stoor in elk geval',alsoHere:'Ook op hierdie plek',untested:'Nie getoets',
 alLow:'raak min',alDates:'naby of verby beste voor',alBar:'strepieskodes om reg te kry',
 stockHelp:'Tik − of + wanneer voorraad inkom of uitgaan, of tik die getal om die telling in te tik. Stel elke produk se waarskuvlak in Wysig.',
 fAll:'Alles',fLow:'Raak min',fCounted:'Getel',noneHere:'Niks hier nie.',allGood:'Alles reg, niks raak min nie.',
@@ -452,6 +452,7 @@ reading:'Lees strepieskode…',noRead:'Kon nie die strepieskode lees nie. Probee
 addingPhoto:'Voeg foto by…',barFromPhoto:'Strepieskode van die foto gelees.',badPhoto:'Kon nie daardie foto gebruik nie. Probeer ’n ander een.'}
 };
 const KEY='aisleFinder.products.v1',SKEY='aisleFinder.settings.v1';
+const CLOUD_URL='https://script.google.com/macros/s/AKfycbzpGnfDm3a_AhzNoTOmrs44KzKUYhfcjLBRDfN0afBm_OmJQG42WCnnzSDLObv0_iub/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').trim().toLowerCase();
@@ -493,7 +494,7 @@ let items=[],isSample=false,editing=null,view='find',aisleSel='*',stockF='all',b
 
 function load(){
   let had=false;try{const r=localStorage.getItem(KEY);if(r){items=JSON.parse(r);had=true}}catch(e){}
-  if(!had){items=SAMPLE().map(x=>({...x,id:uid()}));isSample=true}
+  if(!had){if(CLOUD){items=[];isSample=false}else{items=SAMPLE().map(x=>({...x,id:uid()}));isSample=true}}
   for(const i of items){for(const k of ['bar','code','name','brand','aisle','shelf','price','priceDate','qty','min','bcs','notes'])if(i[k]==null)i[k]='';
     if('bb' in i){if(i.bb==='na')i.na=true;else if(i.bb&&!i.batches)i.batches=[{bb:i.bb,qty:'',lot:''}];delete i.bb}
     i.na=!!i.na;i.batches=(i.batches||[]).map(b=>({id:b.id||uid(),bb:b.bb||'',qty:b.qty??'',lot:b.lot||''}))}
@@ -501,7 +502,7 @@ function load(){
 function load2(){for(const i of items){for(const k of ['bar','code','name','brand','aisle','shelf','price','priceDate','qty','min','bcs','notes'])if(i[k]==null)i[k]='';i.na=!!i.na;i.batches=(i.batches||[]).map(b=>({id:b.id||uid(),bb:b.bb||'',qty:b.qty??'',lot:b.lot||''}));if(!i.id)i.id=uid()}}
 function save(){
   if(!isSample){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){$('ioMsg').textContent=t('saveFail')}}
-  render();
+  render();queueSync();
 }
 function leaveSample(){if(isSample){items=[];isSample=false;if(promoSample){promos=[];promoSample=false}}}
 
@@ -529,7 +530,7 @@ function applyLang(){
 const PKEY='aisleFinder.promos.v1';let promos=[],promoSample=false;
 function loadPromos(){let had=false;try{const r=localStorage.getItem(PKEY);if(r){promos=JSON.parse(r);had=true}}catch(e){}
   if(!had&&isSample){const d=items.find(i=>i.code==='FD1002'),l=items.find(i=>i.code==='FD1001');promos=[{id:uid(),title:'December pet food special',price:'599.00',was:'649.00',start:plus(-2),end:plus(20),details:'Shelf talker on aisle 1 end cap. Limit 2 per customer.',ids:[d&&d.id,l&&l.id].filter(Boolean)}];promoSample=true}}
-function savePromos(){if(!isSample){promoSample=false;try{localStorage.setItem(PKEY,JSON.stringify(promos))}catch(e){}}render();refreshShown()}
+function savePromos(){if(!isSample){promoSample=false;try{localStorage.setItem(PKEY,JSON.stringify(promos))}catch(e){}}render();refreshShown();queueSync()}
 const pState=p=>{const d=today();return d<p.start?'up':p.end&&d>p.end?'ended':'active'};
 const promosFor=i=>promos.filter(p=>pState(p)==='active'&&p.ids.includes(i.id));
 const pWhen=p=>{const s=pState(p);if(s==='up'){const n=daysTo(p.start);return t('startsIn')+' '+n+' '+(n===1?t('dayW'):t('daysW'))}if(s==='active'){const n=daysTo(p.end);return n===0?t('endsToday'):t('endsIn')+' '+n+' '+(n===1?t('dayW'):t('daysW'))}return t('pEnded')};
@@ -897,7 +898,7 @@ async function readXlsx(buf){const get=await unzipX(buf),P=new DOMParser(),x=s=>
     rows.push(Array.from(row,v=>v??''))}
   return rows}
 /* master product list on the website (products.xlsx next to the app) */
-async function loadMaster(){if(!/^https?:/.test(location.protocol))return;
+async function loadMaster(){if(CLOUD||!/^https?:/.test(location.protocol))return;
   try{const r=await fetch('products.xlsx',{cache:'no-store'});if(!r.ok)return;const buf=await r.arrayBuffer();const sig=buf.byteLength+'-'+crc32(new Uint8Array(buf));if(st.master===sig)return;
     const msg=importRows(await readXlsx(buf));st.master=sig;saveSt();toast(t('masterDone')+' '+msg)}catch(e){}}
 function toast(m){const d=$('toast');d.textContent=m;d.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>d.classList.add('hide'),7000)}
@@ -1006,10 +1007,78 @@ function hookCam(btn,input,msg,done){
 hookCam('camBtn','cam','camMsg',code=>{view='find';render();$('q').value=code;find(code)});
 hookCam('fCamBtn','fCam','fCamMsg',code=>{$('fBar').value=code;$('fName').focus()});
 
+/* ---- shared list in the cloud (Google Sheet) ---- */
+const CLOUD=(()=>{let u='';try{u=localStorage.getItem('aisleFinder.cloudUrl')||''}catch(e){}return u||CLOUD_URL})();
+const SYKEY='aisleFinder.synced.v1',OBKEY='aisleFinder.outbox.v1';
+let synced={p:{},r:{}},outbox={p:{},dp:[],r:{},dr:[]},pinHash=null,cloudHasPin=null,syncBusy=false,firstSync=false,lastOk=null;
+try{const x=JSON.parse(localStorage.getItem(SYKEY)||'null');if(x)synced=x;else firstSync=true}catch(e){firstSync=true}
+try{const x=JSON.parse(localStorage.getItem(OBKEY)||'null');if(x)outbox=x}catch(e){}
+const persistSync=()=>{try{localStorage.setItem(SYKEY,JSON.stringify(synced));localStorage.setItem(OBKEY,JSON.stringify(outbox))}catch(e){}};
+const pendingN=()=>Object.keys(outbox.p).length+outbox.dp.length+Object.keys(outbox.r).length+outbox.dr.length;
+const canonP=i=>JSON.stringify([i.bar,i.code,i.name,i.brand,i.aisle,i.shelf,i.price,i.priceDate,String(i.qty??''),String(i.min??''),i.bcs||'',i.notes,!!i.na,(i.batches||[]).filter(b=>b.bb).sort((a,b)=>a.bb.localeCompare(b.bb)).map(b=>[b.bb,String(b.qty??''),b.lot||''])]);
+const canonR=p=>JSON.stringify([p.title,p.price,p.was,p.start,p.end,p.details,p.ids]);
+const cpost=b=>fetch(CLOUD,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
+function toRowP(i){const bs=(i.batches||[]).filter(b=>b.bb).sort((a,b)=>a.bb.localeCompare(b.bb));
+  return{'Barcode':i.bar,'Product code':i.code,'Product name':i.name,'Brand':i.brand,'Aisle':i.aisle,'Shelf':i.shelf,'Price (R)':i.price,'Stock on hand':i.qty,'Warn at':i.min,'Best before':i.na?'N/A':bs.map(b=>b.bb).join('|'),'Barcode status':bcsWord[i.bcs||'']||'','Notes':i.notes,'Price updated':i.priceDate,'Batch details':bs.some(b=>(b.qty!==''&&b.qty!=null)||b.lot)?JSON.stringify(bs.map(b=>[b.bb,String(b.qty??''),b.lot||''])):'','ID':i.id,'Updated':new Date().toISOString()}}
+function fromRowP(r){const g=k=>String(r[k]??'').trim();let det=[];try{det=JSON.parse(g('Batch details')||'[]')}catch(e){}
+  const bbr=g('Best before'),na=/^(n\/?a|n\.v\.t\.?|nvt|none|geen|-)$/i.test(bbr);const dates=na?[]:bbr.split('|').map(parseDate).filter(Boolean);
+  return{id:g('ID'),bar:g('Barcode'),code:g('Product code'),name:g('Product name'),brand:g('Brand'),aisle:g('Aisle'),shelf:g('Shelf'),price:parseP(g('Price (R)'))||'',priceDate:parseDate(g('Price updated'))||'',
+    qty:parseN(g('Stock on hand'))??'',min:parseN(g('Warn at'))??'',bcs:parseBcs(g('Barcode status')),notes:g('Notes'),na,batches:dates.map(d=>{const m=det.find(x=>x[0]===d);return{id:uid(),bb:d,qty:m?String(m[1]??''):'',lot:m?String(m[2]||''):''}})}}
+function toRowR(p){return{'Promotion':p.title,'Promo price (R)':p.price,'Normal price (R)':p.was,'Starts':p.start,'Ends':p.end,'Details':p.details,
+  'Product barcodes':p.ids.map(id=>{const i=items.find(x=>x.id===id);return i?(i.bar||i.code||i.name):''}).filter(Boolean).join(' | '),'Product IDs':p.ids.join('|'),'ID':p.id,'Updated':new Date().toISOString()}}
+function fromRowR(r){const g=k=>String(r[k]??'').trim();let ids=g('Product IDs').split('|').filter(Boolean);
+  if(!ids.length)ids=g('Product barcodes').split('|').map(x=>x.trim()).filter(Boolean).map(b=>{const i=items.find(x=>x.bar===b||x.code===b||x.name===b);return i&&i.id}).filter(Boolean);
+  return{id:g('ID'),title:g('Promotion'),price:parseP(g('Promo price (R)'))||'',was:parseP(g('Normal price (R)'))||'',start:parseDate(g('Starts'))||today(),end:parseDate(g('Ends'))||parseDate(g('Starts'))||today(),details:g('Details'),ids}}
+function setSync(k){const el=$('sync');if(!el)return;if(!CLOUD){el.textContent='';return}const n=pendingN();
+  el.textContent=k==='ok'?t('syncOk')+(lastOk?' · '+lastOk:''):k==='saving'?t('syncSaving'):k==='login'?t('syncLogin').replace('{n}',n):k==='offline'?t('syncOffline').replace('{n}',n):k==='offlineView'?t('syncOfflineView'):t('syncErr')}
+function queueSync(){if(!CLOUD)return;
+  const ids=new Set(items.map(i=>i.id));for(const i of items)if(synced.p[i.id]!==canonP(i))outbox.p[i.id]=1;
+  for(const id in synced.p)if(!ids.has(id)&&!outbox.dp.includes(id)){outbox.dp.push(id);delete outbox.p[id]}
+  for(const id in outbox.p)if(!ids.has(id))delete outbox.p[id];
+  const rids=new Set(promos.map(p=>p.id));for(const p of promos)if(synced.r[p.id]!==canonR(p))outbox.r[p.id]=1;
+  for(const id in synced.r)if(!rids.has(id)&&!outbox.dr.includes(id)){outbox.dr.push(id);delete outbox.r[id]}
+  for(const id in outbox.r)if(!rids.has(id))delete outbox.r[id];
+  persistSync();flush()}
+async function flush(){if(!CLOUD||syncBusy||!pendingN())return;
+  if(!pinHash){setSync('login');return}if(navigator.onLine===false){setSync('offline');return}
+  syncBusy=true;setSync('saving');
+  const sp=Object.keys(outbox.p).map(id=>items.find(x=>x.id===id)).filter(Boolean),sdp=outbox.dp.slice(),sr=Object.keys(outbox.r).map(id=>promos.find(x=>x.id===id)).filter(Boolean),sdr=outbox.dr.slice();
+  const sentP=new Map(sp.map(i=>[i.id,canonP(i)])),sentR=new Map(sr.map(p=>[p.id,canonR(p)]));
+  try{const res=await cpost({action:'sync',hash:pinHash,products:sp.map(toRowP),delProducts:sdp,promos:sr.map(toRowR),delPromos:sdr});
+    if(!res.ok){syncBusy=false;if(res.err==='pin'){pinHash=null;setSync('login')}else setSync('error');return}
+    for(const [id,c] of sentP){const i=items.find(x=>x.id===id);if(!i||canonP(i)===c)delete outbox.p[id]}
+    for(const [id,c] of sentR){const p=promos.find(x=>x.id===id);if(!p||canonR(p)===c)delete outbox.r[id]}
+    outbox.dp=outbox.dp.filter(x=>!sdp.includes(x));outbox.dr=outbox.dr.filter(x=>!sdr.includes(x));
+    syncBusy=false;applyCloud(res);
+  }catch(e){syncBusy=false;setSync('offline')}}
+function applyCloud(res){
+  const cp=(res.products||[]).map(fromRowP).filter(p=>p.id),map=new Map(items.map(i=>[i.id,i])),seen=new Set(),next=[],ns={p:{},r:{}};
+  for(const c of cp){seen.add(c.id);ns.p[c.id]=canonP(c);const ex=map.get(c.id);
+    if(outbox.p[c.id]){if(ex)next.push(ex);continue}if(outbox.dp.includes(c.id))continue;
+    if(ex){const old=ex.batches||[];Object.assign(ex,c,{batches:c.batches.map(b=>{const m=old.find(x=>x.bb===b.bb);return m?{...b,id:m.id}:b})});next.push(ex)}else next.push(c)}
+  for(const i of items)if(!seen.has(i.id)&&outbox.p[i.id])next.push(i);
+  if(firstSync)for(const i of items)if(!seen.has(i.id)&&!outbox.p[i.id]&&!cp.some(c=>(i.bar&&c.bar===i.bar)||(!i.bar&&i.code&&c.code===i.code))){next.push(i);outbox.p[i.id]=1}
+  items=next;
+  const cr=(res.promos||[]).map(fromRowR).filter(p=>p.id),pmap=new Map(promos.map(p=>[p.id,p])),pseen=new Set(),pnext=[];
+  for(const c of cr){pseen.add(c.id);ns.r[c.id]=canonR(c);const ex=pmap.get(c.id);
+    if(outbox.r[c.id]){if(ex)pnext.push(ex);continue}if(outbox.dr.includes(c.id))continue;
+    if(ex){Object.assign(ex,c);pnext.push(ex)}else pnext.push(c)}
+  for(const p of promos)if(!pseen.has(p.id)&&outbox.r[p.id])pnext.push(p);
+  if(firstSync)for(const p of promos)if(!pseen.has(p.id)&&!outbox.r[p.id]&&!promoSample){pnext.push(p);outbox.r[p.id]=1}
+  promos=pnext;synced=ns;firstSync=false;isSample=false;promoSample=false;cloudHasPin=!!res.hasPin;
+  lastOk=new Date().toLocaleTimeString(st.lang==='af'?'af-ZA':'en-ZA',{hour:'2-digit',minute:'2-digit'});
+  try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(PKEY,JSON.stringify(promos))}catch(e){}
+  persistSync();render();refreshShown();
+  if(pendingN()){if(pinHash)setTimeout(flush,50);else setSync('login')}else setSync('ok');
+}
+async function pull(){if(!CLOUD||syncBusy)return;try{const res=await (await fetch(CLOUD,{cache:'no-store'})).json();if(res.ok)applyCloud(res)}catch(e){setSync(pendingN()?'offline':'offlineView')}}
+if(CLOUD){setInterval(()=>{if(document.visibilityState==='visible'){if(pendingN())flush();pull()}},45000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+  window.addEventListener('online',()=>{flush();pull()});window.addEventListener('offline',()=>setSync(pendingN()?'offline':'offlineView'))}
 /* manager lock */
 let unlocked=false,pinMode='enter',idleT=null;
 async function hashPin(p){const m='aisleFinder:'+p;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of m)h=(h*33^c.charCodeAt(0))>>>0;return 'x'+h.toString(16)}}
-function setLock(u){unlocked=u;document.body.classList.toggle('locked',!u);$('lockBtn').textContent=u?t('logout'):t('login');$('warnDays').disabled=!u;
+function setLock(u){unlocked=u;if(!u)pinHash=null;document.body.classList.toggle('locked',!u);$('lockBtn').textContent=u?t('logout'):t('login');$('warnDays').disabled=!u;
   if(!u){['dlg','qd','bd','prd'].forEach(id=>$(id).classList.add('hide'))}clearTimeout(idleT);if(u)idleT=setTimeout(()=>setLock(false),15*60e3);render();refreshShown()}
 ['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(unlocked){clearTimeout(idleT);idleT=setTimeout(()=>setLock(false),15*60e3)}},{passive:true}));
 function openPin(mode){pinMode=mode;$('pinErr').classList.add('hide');$('pin1').value='';$('pin2').value='';
@@ -1019,15 +1088,21 @@ function openPin(mode){pinMode=mode;$('pinErr').classList.add('hide');$('pin1').
   $('pinGo').textContent=setting?t('setPinBtn'):t('unlock');$('pinChange').classList.add('hide');
   $('pinD').classList.remove('hide');setTimeout(()=>$('pin1').focus(),30)}
 const pinErr=m=>{$('pinErr').textContent=m;$('pinErr').classList.remove('hide')};
-$('lockBtn').onclick=()=>{if(unlocked){setLock(false);return}openPin(st.pin?'enter':'new')};
+$('lockBtn').onclick=()=>{if(unlocked){setLock(false);return}openPin(CLOUD&&cloudHasPin!==null?(cloudHasPin?'enter':'new'):(st.pin?'enter':'new'))};
 $('pinCancel').onclick=()=>$('pinD').classList.add('hide');
-$('pinF').addEventListener('submit',async e=>{e.preventDefault();const p=$('pin1').value.trim();
-  if(pinMode==='enter'){if(await hashPin(p)===st.pin){$('pinD').classList.add('hide');setLock(true)}else{pinErr(t('pinWrong'));$('pin1').value=''}return}
+const unlockWith=h=>{st.pin=h;saveSt();pinHash=null;$('pinD').classList.add('hide');setLock(true);pinHash=h;flush()};
+$('pinF').addEventListener('submit',async e=>{e.preventDefault();const p=$('pin1').value.trim();const h=await hashPin(p);
+  if(pinMode==='enter'){
+    if(CLOUD){try{const res=await cpost({action:'check',hash:h});if(res.ok)return unlockWith(h)}catch(x){if(h===st.pin)return unlockWith(h)}}
+    else if(h===st.pin)return unlockWith(h);
+    pinErr(t('pinWrong'));$('pin1').value='';return}
   if(!/^\d{4,}$/.test(p))return pinErr(t('pinShort'));if(p!==$('pin2').value.trim())return pinErr(t('pinMismatch'));
-  st.pin=await hashPin(p);saveSt();$('pinD').classList.add('hide');setLock(true)});
+  if(CLOUD){try{const res=await cpost(pinMode==='change'?{action:'changepin',hash:pinHash||st.pin,newHash:h}:{action:'setpin',hash:h});
+      if(!res.ok){if(res.err==='pinset'){cloudHasPin=true;openPin('enter');return pinErr(t('pinExists'))}return pinErr(t('pinCloudErr'))}cloudHasPin=true}catch(x){return pinErr(t('needNet'))}}
+  unlockWith(h)});
 $('pinChange').onclick=()=>openPin('change');$('chgPin').onclick=()=>openPin('change');
 
-load();loadPromos();applyLang();setLock(false);render();loadMaster();$('q').focus();photoLoadAll().then(()=>{render();refreshShown()});
+load();loadPromos();applyLang();setLock(false);render();loadMaster();if(CLOUD){setSync(pendingN()?'login':'saving');pull()}$('q').focus();photoLoadAll().then(()=>{render();refreshShown()});
 }
 </script>
 </body>
