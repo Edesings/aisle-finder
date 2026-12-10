@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aisle Finder</title>
+<meta name="claude:search" content="A bilingual English and Afrikaans shop-floor app for a farm and hardware store. Scan or type a barcode, code, name or brand to see the aisle, shelf, price, stock and best-before date. Tabs track which barcodes scan at the till, low stock, products per brand and items close to their best-before date. Like a simple stock control and stock locator tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, quick, shop-floor practical, two languages
+   IDEA: the overhead aisle sign hanging in a co-op store, plus a stockroom clipboard
+   PICTURE: big blue aisle sign with the aisle number, price, stock and dates
+   COLOUR and TYPE: OVK blue #0059a9, pale blue, white; red/orange only for warnings; Figtree
+   LAYOUT: green header with language switch, scrolling tab row, one view at a time */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#0f1b2a,#eaf1f8);--mut:light-dark(#566475,#9fb0c4);--line:light-dark(#dde5ee,#233246);--card:light-dark(#f2f6fa,#142031);--g:#0059a9;--g2:light-dark(#e6f0fa,#10243a);--y:#cfe3f7;--red:#d22b1f;--org:#e07b00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+button.pri{background:var(--g);border-color:var(--g);color:#fff}
+button.yel{background:var(--y);border-color:var(--y);color:#111}
+button.warn{color:var(--red)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{background:var(--g);color:#fff;border-bottom:6px solid var(--y)}
+.hd .in{max-width:980px;margin:0 auto;padding:14px max(4vw,14px) 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hd h1{font-size:clamp(26px,5vw,36px)}
+.hd .cnt{font-size:14px;opacity:.85;display:block;font-weight:600}
+.lang{display:flex;background:rgba(0,0,0,.25);border-radius:12px;padding:3px}
+.lang button{border:0;background:none;color:#fff;min-height:40px;min-width:52px}
+.lang button.on{background:var(--y);color:#111}
+.tabs{max-width:980px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:12px max(4vw,14px) 0;scrollbar-width:none}
+.tabs button{flex:none;border:0;border-radius:10px 10px 0 0;background:rgba(255,255,255,.12);color:#fff;min-height:46px;display:flex;align-items:center;gap:6px}
+.tabs button.on{background:var(--y);color:#111}
+body.locked [data-q],body.locked [data-step],body.locked [data-edit],body.locked .note.ed,body.locked [data-add],body.locked [data-padd],body.locked [data-pedit],body.locked #impBtn,body.locked #pasteBtn,body.locked #pasteBox,body.locked #chgPin,body.locked #addFound,body.locked [data-rmb],body.locked .seg button:not(.on){display:none!important}
+body.locked .seg button{pointer-events:none}
+body:not(.locked) .lockOnly{display:none!important}
+.pt{font-weight:800;white-space:nowrap;padding:0 8px}
+.lockb{background:var(--y)!important;border-color:var(--y)!important;color:#111!important;min-height:40px}
+body:not(.locked) .lockb{background:rgba(0,0,0,.25)!important;border-color:transparent!important;color:#fff!important}
+.part{font-size:13px;font-weight:800;background:var(--y);color:#111;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.badge{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;font-weight:800}
+</style>
+<header class="hd">
+  <div class="in">
+    <div><h1><span data-t="title">Aisle Finder</span><span class="part" data-t="partName">Floor &amp; Management</span></h1><span class="cnt" id="count"></span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="lockb" id="lockBtn"></button><div class="lang" role="group" aria-label="Language / Taal"><button type="button" data-lang="en">EN</button><button type="button" data-lang="af">AF</button></div></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-v="find"><span data-t="tFind">Find</span></button>
+    <button type="button" data-v="promos"><span data-t="tPromos">Promotions</span><span class="badge p hide" id="bPromo"></span></button>
+    <button type="button" data-v="products"><span data-t="tProducts">Products</span></button>
+    <button type="button" data-v="stock"><span data-t="tStock">Stock</span><span class="badge hide" id="bStock"></span></button>
+    <button type="button" data-v="dates"><span data-t="tDates">Best before</span><span class="badge hide" id="bDates"></span></button>
+    <button type="button" data-v="barcodes"><span data-t="tBarcodes">Barcodes</span><span class="badge u hide" id="bUnt"></span><span class="badge hide" id="bBar"></span></button>
+    <button type="button" data-v="shelves"><span data-t="tShelves">Shelves</span></button>
+    <button type="button" data-v="brands"><span data-t="tBrands">Brands</span></button>
+    <button type="button" data-v="reports"><span data-t="tReports">Reports</span></button>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<style>
+.search{display:flex;gap:8px;flex-wrap:wrap}
+.search input{flex:1 1 240px;font-size:20px;min-height:56px;border-color:var(--g)}
+.search button{min-height:56px}
+.alerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px}
+.al{text-align:left;min-height:76px;padding:10px 14px;display:grid;align-content:center;border-width:2px}
+.al b{font-size:28px;line-height:1}
+.al.red{border-color:var(--red)}.al.red b{color:var(--red)}
+.al.unt{border-style:dashed;border-color:#6b3fa0}.al.unt b{color:#6b3fa0}
+.ut{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:#fff;background:#6b3fa0;border-radius:6px;padding:1px 7px;vertical-align:middle;white-space:nowrap}
+.pill.u{background:#6b3fa0;color:#fff;outline:2px dashed #fff;outline-offset:-4px}
+.badge.u{background:#6b3fa0}
+.al.org{border-color:var(--org)}.al.org b{color:var(--org)}
+@media(max-width:600px){.alerts{grid-template-columns:1fr}.al{min-height:60px;grid-template-columns:auto 1fr;gap:12px;align-items:center}}
+</style>
+<section id="v-find" class="view">
+  <p class="note lockOnly" data-t="viewOnly">View only. Ask a manager to log in to change products, prices, stock or dates.</p>
+  <form class="search" id="sf">
+    <input id="q" autocomplete="off" data-tp="searchPh" aria-label="Search">
+    <button class="pri" type="submit" data-t="find">Find</button>
+    <button type="button" id="camBtn" data-t="scanCam">Scan with camera</button>
+  </form>
+  <input type="file" accept="image/*" capture="environment" id="cam" class="hide">
+  <p class="mut" id="camMsg" style="margin:6px 0 0"></p>
+
+<style>
+.sign{margin-top:18px;border-radius:16px;background:var(--g);color:#fff;padding:clamp(18px,3vw,28px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(14px,3vw,28px);align-items:start;box-shadow:0 10px 0 -4px rgba(0,0,0,.18);position:relative;border-top:6px solid var(--y)}
+.sign::before,.sign::after{content:"";position:absolute;top:-20px;width:4px;height:14px;background:var(--mut)}
+.sign::before{left:22%}.sign::after{right:22%}
+.num{background:#fff;color:var(--g);border-radius:12px;text-align:center;padding:10px 18px;min-width:120px}
+.num small{display:block;font-size:13px;font-weight:800}
+.num b{display:block;font-size:clamp(44px,10vw,76px);line-height:1;font-weight:800}
+.sign h2{font-size:clamp(22px,4vw,32px)}
+.meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;opacity:.95}
+.pill{display:inline-block;border-radius:8px;padding:3px 10px;font-weight:800;font-size:14px;margin:10px 6px 0 0}
+.pill.y{background:var(--y);color:#111}.pill.w{background:#fff;color:var(--g)}.pill.r{background:var(--red);color:#fff}.pill.o{background:var(--org);color:#fff}
+.facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fact{background:rgba(0,0,0,.18);border-radius:12px;padding:10px 12px;display:grid;gap:6px;align-content:start}
+.fact small{font-size:13px;opacity:.85;font-weight:600}
+.fact b{font-size:clamp(22px,4vw,30px);line-height:1.1;white-space:nowrap}
+.fact .x{font-size:13px;opacity:.9}
+.fact button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;min-height:40px}
+.fact button.yel{background:var(--y);border-color:var(--y);color:#111}
+.sign .pic{grid-column:1/-1;width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#fff}
+.sign .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.sign .acts button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.empty{margin-top:18px;border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center}
+.empty h2{font-size:24px;margin-bottom:6px}
+.qs{display:flex;gap:6px;align-items:center}
+@media(max-width:600px){.sign{grid-template-columns:1fr}.num{justify-self:start}.facts{grid-template-columns:1fr}}
+</style>
+  <div id="result" aria-live="polite"></div>
+  <div class="list" id="matches"></div>
+</section>
+
+<style>
+.vh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.vh h2{font-size:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{min-width:52px}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.list{margin-top:12px;display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px 4px 4px;border-radius:12px;background:var(--card);border:2px solid transparent}
+.row:hover{border-color:var(--g)}
+.row.lowb{border-left:6px solid var(--red)}.row.soonb{border-left:6px solid var(--org)}
+.row .main{flex:1 1 300px;display:grid;grid-template-columns:52px 48px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border:0;background:none;text-align:left;min-height:56px;font-weight:400}
+.row .a{background:var(--g);color:#fff;border-radius:8px;text-align:center;font-weight:800;font-size:20px;padding:6px 0}
+.row .n{font-weight:600}
+.row .s{font-size:13px;color:var(--mut);word-break:break-word}
+.row .t{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--line)}
+.row .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:0 1 auto;margin-left:auto}
+.row .ctl button{min-height:42px}
+.pb{font-weight:800;border-color:var(--y)!important;background:var(--bg)!important;white-space:nowrap}
+.qty{font-weight:800;min-width:64px;text-align:center}
+.qty.low{color:var(--red);border-color:var(--red)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:40px;padding:0 10px;font-size:14px}
+.seg button.on.ok{background:var(--g);border-color:var(--g);color:#fff}
+.seg button.on.sticker{background:var(--y);border-color:var(--y);color:#111}
+.seg button.on.ho{background:var(--red);border-color:var(--red);color:#fff}
+.grp{margin-top:22px}
+.grp h3{font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.wt{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;margin:2px 4px 0 0;white-space:nowrap}
+.wt.r{background:var(--red);color:#fff}.wt.o{background:var(--org);color:#fff}.wt.y{background:var(--y);color:#111}.wt.u{background:#6b3fa0;color:#fff}.wt.k{background:var(--g2);color:var(--ink)}
+.shelf{background:var(--card);border-radius:14px;padding:12px;margin-top:12px;border-left:6px solid var(--g)}
+.shelf.bad{border-left-color:var(--red)}
+.shelf h3{font-size:19px;margin-bottom:6px}
+.shelf .list{margin-top:8px}.shelf .row{background:var(--bg)}
+.spot{color:var(--org);font-weight:700}
+.rep h3{font-size:22px}.rep .gen{color:var(--mut);font-size:14px;margin:2px 0 10px}
+.sumr{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sumr span{background:var(--card);border-radius:10px;padding:6px 12px;font-weight:600}.sumr b{font-size:20px;margin-right:4px}
+.sumr .r b{color:var(--red)}.sumr .o b{color:var(--org)}.sumr .u b{color:#6b3fa0}
+.scroll{overflow-x:auto;max-width:100%}
+.rtab{width:100%;min-width:560px;border-collapse:collapse;font-size:14px}
+.rtab th{text-align:left;background:var(--g);color:#fff;padding:8px;font-weight:700}
+.rtab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.rtab td.n{text-align:right;white-space:nowrap}
+.rtab tr.r td:first-child{box-shadow:inset 4px 0 var(--red)}.rtab tr.o td:first-child{box-shadow:inset 4px 0 var(--org)}.rtab tr.u td:first-child{box-shadow:inset 4px 0 #6b3fa0}
+@media print{.rtab{min-width:0}.hd,.noprint,#sampleNote,.dlg{display:none!important}body{background:#fff;color:#000}.wrap{padding:0;max-width:none}.rtab th{background:#ddd!important;color:#000}.view:not(#v-reports){display:none!important}}
+.note{background:var(--g2);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+@media(max-width:600px){.row .ctl{margin-left:0;width:100%}.row .ctl>button{flex:1}}
+</style>
+
+<section id="v-promos" class="view hide">
+  <div class="vh"><h2 data-t="tPromos">Promotions</h2><button class="pri" type="button" data-padd data-t="addPromo">Add promotion</button></div>
+  <div id="promoList"></div>
+</section>
+
+<section id="v-products" class="view hide">
+  <div class="vh"><h2 data-t="tProducts">Products</h2><button class="pri" type="button" data-add data-t="addProduct">Add product</button></div>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="aisleList"></div>
+
+  <div class="grp" style="border-top:2px solid var(--line);padding-top:20px;margin-top:34px">
+    <h3 data-t="ioTitle">Load or back up the list</h3>
+    <p class="mut" data-t="ioHelp">The list is saved on this device. To move it to another phone or the till computer, back it up here and load it there. Photos stay on the device they were taken on.</p>
+    <p class="mut" data-t="ioCols">CSV columns: barcode, code, name, brand, aisle, shelf, price, qty, min, best before, barcode status, notes. A list with a price or qty column updates those all at once.</p>
+    <div class="chips">
+      <button type="button" id="impBtn" data-t="loadCsv">Load CSV file</button>
+      <input type="file" id="imp" accept=".csv,.json,text/csv,text/plain,application/json" class="hide">
+      <button type="button" id="expBtn" data-t="saveBackup">Save backup file</button>
+      <button type="button" id="copyBtn" data-t="copyList">Copy list as text</button>
+      <button type="button" id="pasteBtn" data-t="pasteList">Paste a list</button>
+      <button type="button" id="chgPin" data-edit-pin data-t="changePin">Change PIN</button>
+    </div>
+    <p class="mut" id="ioMsg"></p>
+    <div class="hide" id="pasteBox">
+      <textarea id="pasteTxt" rows="6"></textarea>
+      <div class="chips" style="margin-top:8px"><button class="pri" type="button" id="pasteGo" data-t="pasteGo">Add these products</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-stock" class="view hide">
+  <div class="vh"><h2 data-t="tStock">Stock</h2></div>
+  <p class="note ed" data-t="stockHelp">Tap − or + when stock comes in or goes out, or tap the number to type the count. Set the warning level for each product in Edit.</p>
+  <div class="chips" id="stockFilter"></div>
+  <div id="stockList"></div>
+</section>
+
+<section id="v-dates" class="view hide">
+  <div class="vh"><h2 data-t="tDates">Best before</h2></div>
+  <div class="note"><label style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span data-t="warnDays">Warn me this many days before:</span><input id="warnDays" type="number" min="1" max="365" inputmode="numeric" style="width:100px"></label></div>
+  <div id="dateList"></div>
+</section>
+
+<section id="v-barcodes" class="view hide">
+  <div class="vh"><h2 data-t="tBarcodes">Barcodes</h2></div>
+  <p class="note ed" data-t="barHelp">Mark each product: does its barcode scan at the till? Products that need a sticker or a fix from head office are listed here so nothing gets forgotten.</p>
+  <div id="barList"></div>
+  <textarea id="copyArea" class="hide" rows="6" style="margin-top:10px"></textarea>
+</section>
+
+<section id="v-shelves" class="view hide">
+  <div class="vh"><h2 data-t="tShelves">Shelves</h2></div>
+  <p class="note" data-t="shelfHelp">Pick an aisle to see each shelf and every warning on it. Handy when packing a shelf.</p>
+  <div class="chips" id="shAisles"></div>
+  <div id="shList"></div>
+</section>
+
+<section id="v-reports" class="view hide">
+  <div class="vh"><h2 data-t="tReports">Reports</h2></div>
+  <p class="note noprint" data-t="repHelp">Reports show the list as it is right now. Print or download them to keep a record.</p>
+  <div class="alerts noprint" id="alerts" style="margin:0 0 18px"></div>
+  <div class="chips noprint" id="repType"></div>
+  <label class="noprint" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-weight:600"><span data-t="brand">Brand</span><select id="repBrand" style="width:auto;min-width:200px"></select></label>
+  <div class="chips noprint" id="repFilter"></div>
+  <div class="chips noprint">
+    <button type="button" class="pri" id="repPrint" data-t="print">Print</button>
+    <button type="button" id="repCsv" data-t="dlXlsx">Download Excel</button>
+    <button type="button" id="repAllX" data-t="dlAll">All reports in one Excel file</button>
+    <button type="button" id="repCopy" data-t="copyRep">Copy as text</button>
+  </div>
+  <div class="note noprint" style="display:grid;gap:10px">
+    <label style="display:grid;gap:4px;font-weight:600"><span data-t="sendTo">Send to (email address)</span><input id="repTo" type="email" inputmode="email" autocomplete="email" placeholder="manager@example.co.za"></label>
+    <div class="chips" style="margin:0"><button type="button" class="pri" id="repMailX" data-t="emailX">Email with Excel file</button><button type="button" id="repMailT" data-t="emailT">Email as text</button></div>
+    <span class="mut" data-t="emailHelp">"Email with Excel file" lets you pick Gmail or Outlook and attaches the report. "Email as text" puts the report in the email itself.</span>
+  </div>
+  <p class="mut noprint" id="repMsg"></p>
+  <textarea id="repArea" class="hide noprint" rows="6"></textarea>
+  <div id="repOut"></div>
+</section>
+
+<section id="v-brands" class="view hide">
+  <div class="vh"><h2 data-t="tBrands">Brands</h2></div>
+  <input id="brandQ" data-tp="brandPh" autocomplete="off" style="margin-bottom:12px">
+  <div class="chips" id="brandChips"></div>
+  <div class="list" id="brandList"></div>
+</section>
+
+<p class="mut" style="margin-top:28px" id="sampleNote" data-t="sample">Sample products are shown until you add or load your own.</p>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:14px;z-index:9}
+.box{background:var(--bg);border-radius:16px;padding:20px;width:min(580px,100%);max-height:92vh;overflow:auto;border-top:6px solid var(--y)}
+.box h2{font-size:24px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid label{font-size:14px;font-weight:600;display:grid;gap:4px;align-content:start}
+.grid .full{grid-column:1/-1}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.photoBox img{width:100%;max-height:220px;object-fit:contain;border-radius:12px;background:var(--card);margin-bottom:8px}
+#scan,#qd,#pinD,#bd{z-index:10}
+.promo{background:var(--card);border-radius:16px;padding:16px;margin-top:14px;border-top:8px solid #ffc400}
+.promo.up{border-top-color:var(--g)}.promo.ended{opacity:.6;border-top-color:var(--line)}
+.ptag{display:inline-block;background:#ffc400;color:#111;font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.promo.up .ptag{background:var(--g);color:#fff}.promo.ended .ptag{background:var(--line);color:var(--ink)}
+.promo h3{font-size:22px}.pdates{font-weight:600;color:var(--mut);margin-top:4px}
+.pprice{margin:10px 0 4px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.pprice b{font-size:34px;line-height:1}.pprice s{color:var(--mut);font-size:18px}
+.promo .list{margin-top:10px}.promo .row{background:var(--bg)}
+.pban{grid-column:1/-1;background:#ffc400;color:#111;border-radius:12px;padding:10px 14px;font-weight:700}
+.pban b{font-size:20px}
+.wt.p{background:#ffc400;color:#111}.badge.p{background:#ffc400;color:#111}
+.brow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px;border-radius:12px;background:var(--card);margin-bottom:8px}
+.brow label{font-size:13px;font-weight:600;display:grid;gap:3px}
+.bst{grid-column:1/-1;font-size:13px;font-weight:700}
+.blist{display:grid;gap:4px;margin-top:2px}.blist span{font-size:14px}
+@media(max-width:600px){.brow{grid-template-columns:1fr 1fr}.brow .rmb{grid-column:1/-1}}
+.scanBox video{width:100%;border-radius:12px;background:#000;max-height:60vh;object-fit:cover}
+.aim{position:relative}.aim::after{content:"";position:absolute;left:10%;right:10%;top:50%;height:3px;background:var(--red);box-shadow:0 0 8px var(--red)}
+.bigp{font-size:30px!important;font-weight:800;min-height:64px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+<div class="dlg hide" id="dlg" role="dialog" aria-modal="true">
+  <form class="box" id="pf">
+    <h2 id="pfTitle"></h2>
+    <div class="grid">
+      <label><span data-t="fBar">Barcode</span><span style="display:flex;gap:6px"><input id="fBar" inputmode="numeric" autocomplete="off"><button type="button" id="fCamBtn" style="flex:none" data-t="scan">Scan</button></span><span class="mut" id="fCamMsg"></span></label>
+      <label><span data-t="fCode">Product code</span><input id="fCode" autocomplete="off"></label>
+      <label class="full"><span data-t="fName">Product name</span><input id="fName" required autocomplete="off"></label>
+      <label><span data-t="fBrand">Brand</span><input id="fBrand" list="brandsDL" autocomplete="off"></label>
+      <label><span data-t="fPrice">Price (R)</span><input id="fPrice" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
+      <label><span data-t="fAisle">Aisle</span><input id="fAisle" required list="aislesDL" autocomplete="off"></label>
+      <label><span data-t="fShelf">Shelf / spot</span><input id="fShelf" data-tp="shelfPh" autocomplete="off"></label>
+      <label><span data-t="fQty">Stock on hand</span><input id="fQty" type="number" inputmode="numeric" step="any" autocomplete="off"></label>
+      <label><span data-t="fMin">Warn when stock is at or below</span><input id="fMin" type="number" inputmode="numeric" step="any" autocomplete="off"></label>
+      <div><span style="font-size:14px;font-weight:600" data-t="fBB">Best before</span><p class="mut" id="fBBsum" style="margin:2px 0 6px"></p><button type="button" id="fBBbtn" data-t="manageBatches">Batches &amp; dates</button></div>
+      <label><span data-t="fBcs">Does the barcode scan at the till?</span><select id="fBcs"></select></label>
+      <label class="full"><span data-t="fNotes">Notes</span><input id="fNotes" autocomplete="off"></label>
+      <div class="full photoBox"><span style="font-size:14px;font-weight:600" data-t="fPhoto">Product photo</span><br><img id="fImg" class="hide" alt="">
+        <div class="btns" style="margin-top:4px"><button type="button" id="fPhotoBtn"></button><button type="button" id="fGalBtn" data-t="gallery">From gallery</button><button type="button" class="warn hide" id="fPhotoDel" data-t="removePhoto">Remove photo</button></div>
+        <input type="file" accept="image/*" capture="environment" id="fPhoto" class="hide"><input type="file" accept="image/*" id="fGal" class="hide"><span class="mut" id="fPhotoMsg"></span></div>
+    </div>
+    <datalist id="aislesDL"></datalist><datalist id="brandsDL"></datalist>
+    <p class="spot hide" id="spotMsg"></p>
+    <p class="hide" id="dupMsg" style="color:var(--red);font-weight:600"></p>
+    <div class="btns">
+      <button class="pri" type="submit" data-t="save">Save</button>
+      <button type="button" id="cancel" data-t="cancel">Cancel</button>
+      <button type="button" class="warn hide" id="del" data-t="del">Delete</button>
+    </div>
+  </form>
+</div>
+
+<div class="dlg hide" id="qd" role="dialog" aria-modal="true">
+  <form class="box" id="qdf">
+    <h2 id="qdTitle"></h2>
+    <p style="margin:0 0 4px;font-weight:600" id="qdName"></p>
+    <p class="mut" style="margin:0 0 12px" id="qdOld"></p>
+    <label style="font-size:14px;font-weight:600"><span id="qdLabel"></span><input id="qdIn" class="bigp" autocomplete="off"></label>
+    <p class="hide" id="qdErr" style="color:var(--red);font-weight:600"></p>
+    <div class="btns"><button class="pri" type="submit" data-t="save">Save</button><button type="button" id="qdNA" class="hide" data-t="naShort">N/A</button><button type="button" id="qdClear" class="warn hide" data-t="clearDate">Remove date</button><button type="button" id="qdCancel" data-t="cancel">Cancel</button></div>
+  </form>
+</div>
+
+<div class="dlg hide" id="prd" role="dialog" aria-modal="true">
+  <form class="box" id="prf">
+    <h2 id="prTitleH"></h2>
+    <div class="grid">
+      <label class="full"><span data-t="pTitle">Promotion name</span><input id="prTitle" required autocomplete="off"></label>
+      <label><span data-t="pPrice">Promo price (R)</span><input id="prPrice" inputmode="decimal" autocomplete="off"></label>
+      <label><span data-t="pWas">Normal price (R)</span><input id="prWas" inputmode="decimal" autocomplete="off"></label>
+      <label><span data-t="pStart">Starts</span><input id="prStart" type="date" required></label>
+      <label><span data-t="pEnd">Ends</span><input id="prEnd" type="date" required></label>
+      <label class="full"><span data-t="pDetails">Details (deal, conditions, where to put signs)</span><textarea id="prDetails" rows="3"></textarea></label>
+      <div class="full"><span style="font-size:14px;font-weight:600" data-t="pProducts">Products on this promotion</span>
+        <div class="chips" id="prChips" style="margin:6px 0"></div>
+        <input id="prSearch" data-tp="pSearchPh" autocomplete="off"><div class="list" id="prSug"></div></div>
+    </div>
+    <p class="hide" id="prErr" style="color:var(--red);font-weight:600"></p>
+    <div class="btns"><button class="pri" type="submit" data-t="save">Save</button><button type="button" id="prCancel" data-t="cancel">Cancel</button><button type="button" class="warn hide" id="prDel" data-t="del">Delete</button></div>
+  </form>
+</div>
+
+<div class="dlg hide" id="bd" role="dialog" aria-modal="true">
+  <form class="box" id="bdf">
+    <h2 data-t="batchesT">Best before batches</h2>
+    <p id="bdName" style="font-weight:600;margin:0 0 4px"></p>
+    <p class="mut" style="margin:0 0 10px" data-t="batchHelp">Add a line for each batch on the shelf. When a batch is sold out or taken off the shelf, remove it.</p>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-bottom:10px"><input type="checkbox" id="bdNA" style="width:24px;min-height:24px;margin:0"><span data-t="naLong">N/A, no expiry date</span></label>
+    <div id="bdRows"></div>
+    <button type="button" id="bdAdd" style="margin-top:8px" data-t="addBatch">Add batch</button>
+    <div class="btns"><button class="pri" type="submit" data-t="save">Save</button><button type="button" id="bdCancel" data-t="cancel">Cancel</button></div>
+  </form>
+</div>
+
+<div class="dlg hide" id="pinD" role="dialog" aria-modal="true">
+  <form class="box" id="pinF">
+    <h2 id="pinTitle"></h2>
+    <p class="mut" id="pinHelp" style="margin-top:0"></p>
+    <label style="font-size:14px;font-weight:600;display:grid;gap:4px"><span data-t="pin">PIN</span><input id="pin1" type="password" inputmode="numeric" autocomplete="off" class="bigp"></label>
+    <label id="pin2Wrap" style="font-size:14px;font-weight:600;display:grid;gap:4px;margin-top:10px"><span data-t="pinAgain">Type the PIN again</span><input id="pin2" type="password" inputmode="numeric" autocomplete="off" class="bigp"></label>
+    <p class="hide" id="pinErr" style="color:var(--red);font-weight:600"></p>
+    <div class="btns"><button class="pri" type="submit" id="pinGo"></button><button type="button" id="pinCancel" data-t="cancel">Cancel</button><button type="button" id="pinChange" class="hide" data-t="changePin">Change PIN</button></div>
+  </form>
+</div>
+
+<div class="dlg hide" id="scan" role="dialog" aria-modal="true">
+  <div class="box scanBox">
+    <h2 data-t="pointAt">Point at the barcode</h2>
+    <div class="aim"><video id="vid" playsinline muted></video></div>
+    <p class="mut" data-t="holdSteady">Hold the phone steady, about a hand's length away.</p>
+    <div class="btns"><button type="button" id="scanPhoto" data-t="photoInstead">Take a photo instead</button><button type="button" id="scanClose" data-t="cancel">Cancel</button></div>
+  </div>
+</div>
+
+<input type="file" accept="image/*" capture="environment" id="fCam" class="hide">
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
+<script>
+{
+const T={
+en:{title:'Aisle Finder',tFind:'Find',tProducts:'Products',tStock:'Stock',tDates:'Best before',tBarcodes:'Barcodes',tBrands:'Brands',partName:'Floor & Management',login:'Manager login',logout:'Lock',viewOnly:'View only. Ask a manager to log in to change products, prices, stock or dates.',askManager:'Ask a manager to add it.',pin:'PIN',pinAgain:'Type the PIN again',changePin:'Change PIN',setPinT:'Set a manager PIN',setPinH:'Choose a PIN of at least 4 numbers. Only people who know it can change products, prices, stock and dates. Keep it safe: it cannot be recovered.',enterPinT:'Manager login',enterPinH:'Enter the manager PIN to make changes. The app locks itself after 15 minutes without use.',newPinT:'New manager PIN',pinShort:'Use at least 4 numbers.',pinMismatch:'The two PINs are not the same.',pinWrong:'Wrong PIN. Try again.',unlock:'Log in',setPinBtn:'Save PIN',
+searchPh:'Scan barcode, or type code, name or brand',find:'Find',scan:'Scan',scanCam:'Scan with camera',prod1:'product',prodN:'products',
+aisle:'AISLE',notOnList:'Not on the list yet',nothing:'Nothing matches',addItNow:'Add it now',matches:'matches. Tap one.',
+edit:'Edit',findAnother:'Find another',addProduct:'Add product',editProduct:'Edit product',
+fBar:'Barcode',fCode:'Product code',fName:'Product name',fBrand:'Brand',fPrice:'Price (R)',fAisle:'Aisle',fShelf:'Shelf / spot',shelfPh:'e.g. Top shelf, Bay 3',fQty:'Stock on hand',fMin:'Warn when stock is at or below',fBB:'Best before date',fBcs:'Does the barcode scan at the till?',fNotes:'Notes',fPhoto:'Product photo',
+takePhoto:'Take photo',retake:'Retake photo',gallery:'From gallery',removePhoto:'Remove photo',save:'Save',cancel:'Cancel',del:'Delete',delSure:'Tap again to delete',
+dup:'That barcode is already on the list as',numErr:'Must be a number, like 89.99',code:'Code',barcode:'Barcode',brand:'Brand',
+price:'Price',noPrice:'No price',addPrice:'Add price',changePrice:'Change price',updated:'Updated',now:'Now',newPrice:'New price (R)',
+stock:'Stock',notCounted:'Not counted',lowStock:'Running low',outStock:'Out of stock',newCount:'Stock count',setCount:'Count stock',warnAt:'warn at',
+bb:'Best before',noDate:'No date',expired:'Expired',daysLeft:'days left',dayLeft:'day left',todayW:'Today',setDate:'Set date',changeDate:'Change date',clearDate:'Remove date',naShort:'N/A',batchesT:'Best before batches',batchHelp:'Add a line for each batch on the shelf. When a batch is sold out or taken off the shelf, remove it.',addBatch:'Add batch',lotNo:'Batch / lot no.',qtyOpt:'How many',removeBatch:'Remove',manageBatches:'Batches & dates',batchGone:'Batch gone',batchW:'batch',batchesW:'batches',lotW:'lot',noBatches:'No dates yet',naLong:'N/A, no expiry date',naText:'N/A',grpNA:'N/A, no expiry date',newDate:'Best before date',
+bcs_ok:'Scans fine',bcs_sticker:'Needs sticker',bcs_ho:'Head office to fix',bcs_:'Not tested yet',alUnt:'barcodes not tested yet',tShelves:'Shelves',tReports:'Reports',tPromos:'Promotions',showMore:'Show more',sendTo:'Send to (email address)',emailX:'Email with Excel file',emailT:'Email as text',emailHelp:'"Email with Excel file" lets you pick Gmail or Outlook and attaches the report. "Email as text" puts the report in the email itself.',emailShared:'Pick your email app. The Excel file is attached: type or check the address and press send.',emailOpened:'Your email app should open with the report filled in. Check it and press send.',emailNoShare:'Attaching files is not possible here, so the report was put in the email as text instead.',emailMore:'…more lines in the Excel download.',addPromo:'Add promotion',editPromo:'Edit promotion',pTitle:'Promotion name',pPrice:'Promo price (R)',pWas:'Normal price (R)',pStart:'Starts',pEnd:'Ends',pDetails:'Details (deal, conditions, where to put signs)',pProducts:'Products on this promotion',pSearchPh:'Type a product name, code or barcode to add it',pActive:'On promotion now',pUp:'Coming up',pEnded:'Ended',promoW:'PROMO',endsIn:'Ends in',startsIn:'Starts in',endsToday:'Ends today',daysW:'days',dayW:'day',noPromos:'No promotions yet.',pDateErr:'The end date must be on or after the start date.',until:'until',brandAll:'All brands',repBrandSum:'Brand summary',dlXlsx:'Download Excel',dlAll:'All reports in one Excel file',cProducts:'Products',cExpB:'Expired batches',cBarProb:'Barcode problems',makingX:'Making Excel file…',xlsxFail:'Could not make the Excel file (it needs internet). Saved as a CSV file instead, which Excel also opens.',repHelp:'Reports show the list as it is right now. Print or download them to keep a record.',repStock:'Stock report',repExp:'Expiry date report',repScan:'Barcode scanning report',repAll:'Everything',repProb:'Only problems',print:'Print',dlCsv:'Download for Excel',copyRep:'Copy as text',generated:'Made on',cProduct:'Product',cQty:'In stock',cMin:'Warn at',cStatus:'Status',cDays:'Days left',cLot:'Lot',okW:'OK',countedN:'counted',totalN:'products',printBlocked:'Printing is blocked here. Open the app in Chrome to print, or use Download or Copy.',dlDone:'File saved (check Downloads). If nothing downloaded, use Copy as text.',shelfHelp:'Pick an aisle to see each shelf and every warning on it. Handy when packing a shelf.',noShelf:'No shelf set',warnsW:'warnings',warnW:'warning',allOk:'All fine',wSoon:'Near best before',sameSpotShort:'Shared spot',sameSpotWarn:'Warning: this aisle and shelf is already used by',saveAnyway:'Save anyway',alsoHere:'Also on this spot',untested:'Not tested',
+alLow:'running low',alDates:'near or past best before',alBar:'barcodes to sort out',
+stockHelp:'Tap − or + when stock comes in or goes out, or tap the number to type the count. Set the warning level for each product in Edit.',
+fAll:'All',fLow:'Running low',fCounted:'Counted',noneHere:'Nothing here.',allGood:'All good, nothing is running low.',
+warnDays:'Warn me this many days before:',grpExpired:'Expired',grpSoon:'Close to best before',grpLater:'Later',grpNoDate:'No date yet',
+barHelp:'Mark each product: does its barcode scan at the till? Products that need a sticker or a fix from head office are listed here so nothing gets forgotten.',
+copyGrp:'Copy this list',copied:'List copied. Paste it into WhatsApp or an email.',copyBlocked:'Copy blocked here. The list is in the box below: select it and copy.',
+brandPh:'Search brands',noBrand:'No brand',
+ioTitle:'Load or back up the list',ioHelp:'The list is saved on this device. "Save backup file" saves all products and promotions in one file. Load that file on another phone or the till computer to copy everything across. Photos stay on the device they were taken on.',
+ioCols:'CSV columns: barcode, code, name, brand, aisle, shelf, price, qty, min, best before, barcode status, notes. A list with a price or qty column updates those all at once.',
+loadCsv:'Load backup or CSV file',saveBackup:'Save backup file',copyList:'Copy list as text',pasteList:'Paste a list',pasteGo:'Add these products',
+loaded:'Loaded: {a} new, {u} updated.',nothingLoad:'Nothing found to load.',backupSaved:'Backup file saved (check Downloads). If nothing downloaded, use "Copy list as text".',noDownload:'Download not allowed here. Use "Copy list as text".',listCopied:'List copied. Paste it into a note, email or WhatsApp to keep it safe.',
+saveFail:'Could not save on this device. Use "Save backup file" so nothing is lost.',
+sample:'Sample products are shown until you add or load your own.',pointAt:'Point at the barcode',holdSteady:"Hold the phone steady, about a hand's length away.",photoInstead:'Take a photo instead',
+reading:'Reading barcode…',noRead:'Could not read the barcode. Try again closer, with good light, or type the number.',noPhoto:'Could not open the photo. Type the number instead.',
+addingPhoto:'Adding photo…',barFromPhoto:'Barcode read from the photo.',badPhoto:'Could not use that photo. Try another one.'},
+af:{title:'Rakvinder',tFind:'Soek',tProducts:'Produkte',tStock:'Voorraad',tDates:'Beste voor',tBarcodes:'Strepieskodes',tBrands:'Handelsname',partName:'Vloer & Bestuur',login:'Bestuurder aanmeld',logout:'Sluit',viewOnly:'Slegs kyk. Vra ’n bestuurder om aan te meld om produkte, pryse, voorraad of datums te verander.',askManager:'Vra ’n bestuurder om dit by te voeg.',pin:'PIN',pinAgain:'Tik die PIN weer',changePin:'Verander PIN',setPinT:'Stel ’n bestuurders-PIN',setPinH:'Kies ’n PIN van minstens 4 syfers. Net mense wat dit ken, kan produkte, pryse, voorraad en datums verander. Hou dit veilig: dit kan nie herwin word nie.',enterPinT:'Bestuurder aanmeld',enterPinH:'Tik die bestuurders-PIN om veranderinge te maak. Die app sluit homself ná 15 minute sonder gebruik.',newPinT:'Nuwe bestuurders-PIN',pinShort:'Gebruik minstens 4 syfers.',pinMismatch:'Die twee PINs is nie dieselfde nie.',pinWrong:'Verkeerde PIN. Probeer weer.',unlock:'Meld aan',setPinBtn:'Stoor PIN',
+searchPh:'Skandeer strepieskode, of tik kode, naam of handelsnaam',find:'Soek',scan:'Skandeer',scanCam:'Skandeer met kamera',prod1:'produk',prodN:'produkte',
+aisle:'GANG',notOnList:'Nog nie op die lys nie',nothing:'Niks pas by',addItNow:'Voeg dit nou by',matches:'resultate. Tik een.',
+edit:'Wysig',findAnother:'Soek nog een',addProduct:'Voeg produk by',editProduct:'Wysig produk',
+fBar:'Strepieskode',fCode:'Produkkode',fName:'Produknaam',fBrand:'Handelsnaam',fPrice:'Prys (R)',fAisle:'Gang',fShelf:'Rak / plek',shelfPh:'bv. Boonste rak, Vak 3',fQty:'Voorraad op hand',fMin:'Waarsku as voorraad by of onder',fBB:'Beste voor datum',fBcs:'Skandeer die strepieskode by die kasregister?',fNotes:'Notas',fPhoto:'Produkfoto',
+takePhoto:'Neem foto',retake:'Neem weer',gallery:'Uit galery',removePhoto:'Verwyder foto',save:'Stoor',cancel:'Kanselleer',del:'Skrap',delSure:'Tik weer om te skrap',
+dup:'Daardie strepieskode is reeds op die lys as',numErr:'Moet ’n getal wees, soos 89.99',code:'Kode',barcode:'Strepieskode',brand:'Handelsnaam',
+price:'Prys',noPrice:'Geen prys',addPrice:'Voeg prys by',changePrice:'Verander prys',updated:'Opgedateer',now:'Nou',newPrice:'Nuwe prys (R)',
+stock:'Voorraad',notCounted:'Nie getel nie',lowStock:'Raak min',outStock:'Uit voorraad',newCount:'Voorraadtelling',setCount:'Tel voorraad',warnAt:'waarsku by',
+bb:'Beste voor',noDate:'Geen datum',expired:'Verval',daysLeft:'dae oor',dayLeft:'dag oor',todayW:'Vandag',setDate:'Stel datum',changeDate:'Verander datum',clearDate:'Verwyder datum',naShort:'N.v.t.',batchesT:'Beste voor per lot',batchHelp:'Voeg ’n lyn by vir elke lot op die rak. Verwyder ’n lot wanneer dit uitverkoop is of van die rak af gehaal word.',addBatch:'Voeg lot by',lotNo:'Lotnommer',qtyOpt:'Hoeveel',removeBatch:'Verwyder',manageBatches:'Lotte en datums',batchGone:'Lot is weg',batchW:'lot',batchesW:'lotte',lotW:'lot',noBatches:'Nog geen datums',naLong:'N.v.t., geen vervaldatum',naText:'N.v.t.',grpNA:'N.v.t., geen vervaldatum',newDate:'Beste voor datum',
+bcs_ok:'Skandeer reg',bcs_sticker:'Benodig plakker',bcs_ho:'Hoofkantoor moet regmaak',bcs_:'Nog nie getoets nie',alUnt:'strepieskodes nog nie getoets nie',tShelves:'Rakke',tReports:'Verslae',tPromos:'Promosies',showMore:'Wys meer',sendTo:'Stuur na (e-posadres)',emailX:'E-pos met Excel-lêer',emailT:'E-pos as teks',emailHelp:'"E-pos met Excel-lêer" laat jou Gmail of Outlook kies en heg die verslag aan. "E-pos as teks" sit die verslag in die e-pos self.',emailShared:'Kies jou e-pos-app. Die Excel-lêer is aangeheg: tik of kontroleer die adres en druk stuur.',emailOpened:'Jou e-pos-app behoort oop te maak met die verslag ingevul. Kontroleer dit en druk stuur.',emailNoShare:'Lêers kan nie hier aangeheg word nie, so die verslag is eerder as teks in die e-pos gesit.',emailMore:'…meer lyne in die Excel-aflaai.',addPromo:'Voeg promosie by',editPromo:'Wysig promosie',pTitle:'Promosienaam',pPrice:'Promosieprys (R)',pWas:'Gewone prys (R)',pStart:'Begin',pEnd:'Eindig',pDetails:'Besonderhede (aanbod, voorwaardes, waar om tekens te sit)',pProducts:'Produkte op hierdie promosie',pSearchPh:'Tik ’n produknaam, kode of strepieskode om dit by te voeg',pActive:'Nou op promosie',pUp:'Kom nog',pEnded:'Verby',promoW:'PROMOSIE',endsIn:'Eindig oor',startsIn:'Begin oor',endsToday:'Eindig vandag',daysW:'dae',dayW:'dag',noPromos:'Nog geen promosies nie.',pDateErr:'Die einddatum moet op of ná die begindatum wees.',until:'tot',brandAll:'Alle handelsname',repBrandSum:'Handelsnaam-opsomming',dlXlsx:'Laai Excel af',dlAll:'Alle verslae in een Excel-lêer',cProducts:'Produkte',cExpB:'Verval lotte',cBarProb:'Strepieskode-probleme',makingX:'Maak Excel-lêer…',xlsxFail:'Kon nie die Excel-lêer maak nie (dit het internet nodig). Eerder as CSV-lêer gestoor, wat Excel ook oopmaak.',repHelp:'Verslae wys die lys soos dit nou is. Druk of laai dit af om rekord te hou.',repStock:'Voorraadverslag',repExp:'Vervaldatumverslag',repScan:'Strepieskode-skanderingsverslag',repAll:'Alles',repProb:'Net probleme',print:'Druk',dlCsv:'Laai af vir Excel',copyRep:'Kopieer as teks',generated:'Gemaak op',cProduct:'Produk',cQty:'In voorraad',cMin:'Waarsku by',cStatus:'Status',cDays:'Dae oor',cLot:'Lot',okW:'Reg',countedN:'getel',totalN:'produkte',printBlocked:'Druk word hier geblokkeer. Maak die app in Chrome oop om te druk, of gebruik Laai af of Kopieer.',dlDone:'Lêer gestoor (kyk in Downloads). As niks afgelaai het nie, gebruik Kopieer as teks.',shelfHelp:'Kies ’n gang om elke rak en al sy waarskuwings te sien. Handig wanneer jy ’n rak pak.',noShelf:'Geen rak gestel nie',warnsW:'waarskuwings',warnW:'waarskuwing',allOk:'Alles reg',wSoon:'Naby beste voor',sameSpotShort:'Gedeelde plek',sameSpotWarn:'Waarskuwing: hierdie gang en rak word reeds gebruik deur',saveAnyway:'Stoor in elk geval',alsoHere:'Ook op hierdie plek',untested:'Nie getoets',
+alLow:'raak min',alDates:'naby of verby beste voor',alBar:'strepieskodes om reg te kry',
+stockHelp:'Tik − of + wanneer voorraad inkom of uitgaan, of tik die getal om die telling in te tik. Stel elke produk se waarskuvlak in Wysig.',
+fAll:'Alles',fLow:'Raak min',fCounted:'Getel',noneHere:'Niks hier nie.',allGood:'Alles reg, niks raak min nie.',
+warnDays:'Waarsku my soveel dae vooraf:',grpExpired:'Verval',grpSoon:'Naby beste voor',grpLater:'Later',grpNoDate:'Nog geen datum',
+barHelp:'Merk elke produk: skandeer sy strepieskode by die kasregister? Produkte wat ’n plakker of ’n regstelling van hoofkantoor nodig het, word hier gelys sodat niks vergeet word nie.',
+copyGrp:'Kopieer hierdie lys',copied:'Lys gekopieer. Plak dit in WhatsApp of ’n e-pos.',copyBlocked:'Kopieer word hier geblokkeer. Die lys is in die blokkie hieronder: kies dit en kopieer.',
+brandPh:'Soek handelsname',noBrand:'Geen handelsnaam',
+ioTitle:'Laai of rugsteun die lys',ioHelp:'Die lys word op hierdie toestel gestoor. "Stoor rugsteunlêer" stoor alle produkte en promosies in een lêer. Laai daardie lêer op ’n ander foon of die kasregister-rekenaar om alles oor te skuif. Foto’s bly op die toestel waarmee hulle geneem is.',
+ioCols:'CSV-kolomme: barcode, code, name, brand, aisle, shelf, price, qty, min, best before, barcode status, notes. ’n Lys met ’n prys- of hoeveelheidkolom werk dit alles gelyk by.',
+loadCsv:'Laai rugsteun- of CSV-lêer',saveBackup:'Stoor rugsteunlêer',copyList:'Kopieer lys as teks',pasteList:'Plak ’n lys',pasteGo:'Voeg hierdie produkte by',
+loaded:'Gelaai: {a} nuut, {u} opgedateer.',nothingLoad:'Niks gevind om te laai nie.',backupSaved:'Rugsteunlêer gestoor (kyk in Downloads). As niks afgelaai het nie, gebruik "Kopieer lys as teks".',noDownload:'Aflaai word hier nie toegelaat nie. Gebruik "Kopieer lys as teks".',listCopied:'Lys gekopieer. Plak dit in ’n nota, e-pos of WhatsApp om dit veilig te hou.',
+saveFail:'Kon nie op hierdie toestel stoor nie. Gebruik "Stoor rugsteunlêer" sodat niks verlore gaan nie.',
+sample:'Voorbeeldprodukte word gewys totdat jy jou eie byvoeg of laai.',pointAt:'Rig op die strepieskode',holdSteady:'Hou die foon stil, omtrent ’n handlengte weg.',photoInstead:'Neem eerder ’n foto',
+reading:'Lees strepieskode…',noRead:'Kon nie die strepieskode lees nie. Probeer nader, met goeie lig, of tik die nommer.',noPhoto:'Kon nie die foto oopmaak nie. Tik eerder die nommer.',
+addingPhoto:'Voeg foto by…',barFromPhoto:'Strepieskode van die foto gelees.',badPhoto:'Kon nie daardie foto gebruik nie. Probeer ’n ander een.'}
+};
+const KEY='aisleFinder.products.v1',SKEY='aisleFinder.settings.v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').trim().toLowerCase();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let st={lang:'en',warn:30};try{Object.assign(st,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+const saveSt=()=>{try{localStorage.setItem(SKEY,JSON.stringify(st))}catch(e){}};
+const t=k=>(T[st.lang]&&T[st.lang][k])??T.en[k]??k;
+
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const toDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const daysTo=s=>{const a=new Date();a.setHours(0,0,0,0);return Math.round((toDate(s)-a)/864e5)};
+const fmtD=s=>s?toDate(s).toLocaleDateString(st.lang==='af'?'af-ZA':'en-ZA',{day:'numeric',month:'short',year:'numeric'}):'';
+const cleanNum=v=>{let x=String(v??'').replace(/[R\s\u00a0]/gi,'');if(/,/.test(x)&&/\./.test(x))x=x.replace(/,/g,'');else if(/^\d{1,3}(,\d{3})+$/.test(x))x=x.replace(/,/g,'');else x=x.replace(',','.');return x};
+const parseP=v=>{const x=cleanNum(v);if(!x)return'';const n=Number(x);return isFinite(n)&&n>=0?n.toFixed(2):null};
+const fmtP=p=>p===''||p==null?'':'R '+Number(p).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const parseN=v=>{const x=cleanNum(v);if(!x)return'';const n=Number(x);return isFinite(n)&&n>=0?String(n):null};
+const parseDate=v=>{const x=String(v??'').trim();if(!x)return'';let m=x.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=x.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return''};
+const parseBcs=v=>{const x=norm(v);if(!x)return'';if(/ok|fine|reg|yes|ja|scan/.test(x)&&!/not|nie/.test(x))return'ok';if(/stick|plak/.test(x))return'sticker';if(/head|hoof|ho\b|fix/.test(x))return'ho';return''};
+
+const isLow=i=>i.qty!==''&&i.qty!=null&&(Number(i.qty)<=0||(i.min!==''&&i.min!=null&&Number(i.qty)<=Number(i.min)));
+const batchesOf=i=>(i.batches||[]).filter(b=>b.bb).sort((a,b)=>a.bb.localeCompare(b.bb));
+const stateOf=bb=>{const d=daysTo(bb);return d<0?'expired':d<=st.warn?'soon':'later'};
+const textOf=bb=>{const d=daysTo(bb);return d<0?t('expired'):d===0?t('todayW'):d+' '+(d===1?t('dayLeft'):t('daysLeft'))};
+const bbState=i=>{if(i.na)return'na';const b=batchesOf(i)[0];return b?stateOf(b.bb):'none'};
+const bbText=i=>{if(i.na)return t('naText');const b=batchesOf(i)[0];return b?textOf(b.bb):t('noDate')};
+const pillOf=bb=>{const s=stateOf(bb);return s==='expired'?'r':s==='soon'?'o':'w'};
+const batchLine=b=>[fmtD(b.bb),b.qty!==''&&b.qty!=null?'× '+b.qty:'',b.lot?t('lotW')+' '+b.lot:''].filter(Boolean).join(' · ');
+const sumBatches=x=>x.na?t('naText'):(()=>{const bs=batchesOf(x);return bs.length?bs.length+' '+(bs.length===1?t('batchW'):t('batchesW'))+' · '+bs.map(b=>fmtD(b.bb)).join(', '):t('noBatches')})();
+
+const SAMPLE=()=>[
+ {bar:'6001234500011',code:'FD1001',name:'Layer Mash 50kg',brand:'Epol',aisle:'1',shelf:'Floor pallet',price:'489.99',priceDate:'2026-12-01',qty:'3',min:'5',batches:[{bb:plus(60),qty:'3',lot:''}],bcs:'ok',notes:''},
+ {bar:'6001234500028',code:'FD1002',name:'Dog Food Adult 20kg',brand:'Montego',aisle:'1',shelf:'Bottom shelf',price:'649.00',priceDate:'2026-11-20',qty:'12',min:'4',batches:[{bb:plus(12),qty:'4',lot:'A12'},{bb:plus(75),qty:'8',lot:'B03'}],bcs:'ok',notes:''},
+ {bar:'6001234500035',code:'HW2001',name:'Galvanised Wire 2.5mm',brand:'Agrinet',aisle:'4',shelf:'Middle shelf',price:'1249.50',priceDate:'2026-12-05',qty:'8',min:'2',na:true,bcs:'sticker',notes:'Rolls hang on hooks'},
+ {bar:'',code:'VT3001',name:'Tick Dip 1L',brand:'Bayer',aisle:'6',shelf:'Top shelf',price:'215.00',priceDate:'2026-10-14',qty:'0',min:'2',batches:[{bb:plus(-3),qty:'',lot:''}],bcs:'ho',notes:'Poison cabinet key at till'}
+];
+let items=[],isSample=false,editing=null,view='find',aisleSel='*',stockF='all',brandSel=null,photos={},formPhoto;
+
+function load(){
+  let had=false;try{const r=localStorage.getItem(KEY);if(r){items=JSON.parse(r);had=true}}catch(e){}
+  if(!had){items=SAMPLE().map(x=>({...x,id:uid()}));isSample=true}
+  for(const i of items){for(const k of ['bar','code','name','brand','aisle','shelf','price','priceDate','qty','min','bcs','notes'])if(i[k]==null)i[k]='';
+    if('bb' in i){if(i.bb==='na')i.na=true;else if(i.bb&&!i.batches)i.batches=[{bb:i.bb,qty:'',lot:''}];delete i.bb}
+    i.na=!!i.na;i.batches=(i.batches||[]).map(b=>({id:b.id||uid(),bb:b.bb||'',qty:b.qty??'',lot:b.lot||''}))}
+}
+function load2(){for(const i of items){for(const k of ['bar','code','name','brand','aisle','shelf','price','priceDate','qty','min','bcs','notes'])if(i[k]==null)i[k]='';i.na=!!i.na;i.batches=(i.batches||[]).map(b=>({id:b.id||uid(),bb:b.bb||'',qty:b.qty??'',lot:b.lot||''}));if(!i.id)i.id=uid()}}
+function save(){
+  if(!isSample){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){$('ioMsg').textContent=t('saveFail')}}
+  render();
+}
+function leaveSample(){if(isSample){items=[];isSample=false;if(promoSample){promos=[];promoSample=false}}}
+
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('aisleFinderPhotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function photoPut(id,u){try{const d=await idb();d.transaction('p','readwrite').objectStore('p').put(u,id)}catch(e){}}
+async function photoDel(id){try{const d=await idb();d.transaction('p','readwrite').objectStore('p').delete(id)}catch(e){}}
+async function photoLoadAll(){try{const d=await idb();await new Promise(res=>{const c=d.transaction('p').objectStore('p').openCursor();c.onsuccess=()=>{const k=c.result;if(k){photos[k.key]=k.value;k.continue()}else res()};c.onerror=res})}catch(e){}}
+async function shrink(f){const img=await createImageBitmap(f);const s=Math.min(1,520/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}
+
+const coll=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});const aisleSort=(a,b)=>coll.compare(String(a),String(b));
+const byAisle=(x,y)=>aisleSort(x.aisle,y.aisle)||coll.compare(x.name,y.name);
+
+/* language */
+function applyLang(){
+  document.documentElement.lang=st.lang;
+  document.title=t('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===st.lang));
+  if($('lockBtn'))$('lockBtn').textContent=unlocked?t('logout'):t('login');
+  $('fBcs').innerHTML=['','ok','sticker','ho'].map(k=>`<option value="${k}">${esc(t('bcs_'+k))}</option>`).join('');
+}
+
+/* promotions */
+const PKEY='aisleFinder.promos.v1';let promos=[],promoSample=false;
+function loadPromos(){let had=false;try{const r=localStorage.getItem(PKEY);if(r){promos=JSON.parse(r);had=true}}catch(e){}
+  if(!had&&isSample){const d=items.find(i=>i.code==='FD1002'),l=items.find(i=>i.code==='FD1001');promos=[{id:uid(),title:'December pet food special',price:'599.00',was:'649.00',start:plus(-2),end:plus(20),details:'Shelf talker on aisle 1 end cap. Limit 2 per customer.',ids:[d&&d.id,l&&l.id].filter(Boolean)}];promoSample=true}}
+function savePromos(){if(!isSample){promoSample=false;try{localStorage.setItem(PKEY,JSON.stringify(promos))}catch(e){}}render();refreshShown()}
+const pState=p=>{const d=today();return d<p.start?'up':p.end&&d>p.end?'ended':'active'};
+const promosFor=i=>promos.filter(p=>pState(p)==='active'&&p.ids.includes(i.id));
+const pWhen=p=>{const s=pState(p);if(s==='up'){const n=daysTo(p.start);return t('startsIn')+' '+n+' '+(n===1?t('dayW'):t('daysW'))}if(s==='active'){const n=daysTo(p.end);return n===0?t('endsToday'):t('endsIn')+' '+n+' '+(n===1?t('dayW'):t('daysW'))}return t('pEnded')};
+/* shelf spots and warnings */
+const spotOf=(a,sh)=>sh?norm(a)+'|'+norm(sh):'';
+let spotMap=null;const spotIdx=()=>{if(!spotMap){spotMap=new Map();for(const x of items){const k=spotOf(x.aisle,x.shelf);if(k){if(!spotMap.has(k))spotMap.set(k,[]);spotMap.get(k).push(x)}}}return spotMap};
+const sameSpot=(i,a,sh)=>{const k=spotOf(a,sh);return k?(spotIdx().get(k)||[]).filter(x=>x!==i):[]};
+function warnsOf(i){const w=[];if(isLow(i))w.push(['r',Number(i.qty)<=0?t('outStock'):t('lowStock')]);
+  const bs=bbState(i);if(bs==='expired')w.push(['r',t('expired')]);else if(bs==='soon')w.push(['o',t('wSoon')]);
+  if(!i.bcs)w.push(['u',t('untested')]);else if(i.bcs!=='ok')w.push([i.bcs==='ho'?'r':'y',t('bcs_'+i.bcs)]);
+  if(sameSpot(i,i.aisle,i.shelf).length)w.push(['o',t('sameSpotShort')]);return w}
+const tagsOf=w=>w.map(([c,x])=>`<span class="wt ${c}">${esc(x)}</span>`).join('');
+let shAisle=null,repT='stock',repF='all',repB=null;
+function reportData(T0){
+  const typ=T0||repT,prob=repF==='prob';const src=repB==null?items:items.filter(i=>(i.brand||'')===repB);const bt=repB==null?'':' – '+(repB||t('noBrand'));const loc=i=>[i.aisle,i.shelf];
+  if(typ==='stock'){
+    const st0=i=>i.qty===''?t('notCounted'):Number(i.qty)<=0?t('outStock'):isLow(i)?t('lowStock'):t('okW');
+    const rank=i=>i.qty===''?3:Number(i.qty)<=0?0:isLow(i)?1:2;
+    let list=src.slice().sort((a,b)=>rank(a)-rank(b)||byAisle(a,b));if(prob)list=list.filter(isLow);
+    const out=src.filter(i=>i.qty!==''&&Number(i.qty)<=0).length,low=src.filter(isLow).length-out;
+    return{title:t('repStock')+bt,cols:[t('fAisle'),t('fShelf'),t('cProduct'),t('code'),t('brand'),t('cQty'),t('cMin'),t('cStatus')],num:[5,6],
+      rows:list.map(i=>({c:[...loc(i),i.name,i.code,i.brand,i.qty,i.min,st0(i)],k:rank(i)<=1?'r':''})),
+      sum:[[src.length,t('totalN'),''],[src.filter(i=>i.qty!=='').length,t('countedN'),''],[low,t('lowStock'),'o'],[out,t('outStock'),'r']]};
+  }
+  if(typ==='expiry'){
+    let rows=[];src.forEach(i=>{if(i.na)return;batchesOf(i).forEach(b=>rows.push([i,b]))});
+    rows.sort((x,y)=>x[1].bb.localeCompare(y[1].bb));if(prob)rows=rows.filter(([i,b])=>stateOf(b.bb)!=='later');
+    const all=src.flatMap(i=>i.na?[]:batchesOf(i));
+    return{title:t('repExp')+bt,cols:[t('bb'),t('cDays'),t('cStatus'),t('cProduct'),t('code'),t('fAisle'),t('fShelf'),t('cQty'),t('cLot')],num:[1,7],
+      rows:rows.map(([i,b])=>{const s=stateOf(b.bb);return{c:[fmtD(b.bb),String(daysTo(b.bb)),s==='expired'?t('expired'):s==='soon'?t('wSoon'):t('okW'),i.name,i.code,...loc(i),b.qty,b.lot],k:s==='expired'?'r':s==='soon'?'o':''}}),
+      sum:[[all.filter(b=>stateOf(b.bb)==='expired').length,t('expired'),'r'],[all.filter(b=>stateOf(b.bb)==='soon').length,t('wSoon'),'o'],[all.filter(b=>stateOf(b.bb)==='later').length,t('grpLater'),''],[src.filter(i=>!i.na&&!batchesOf(i).length).length,t('grpNoDate'),''],[src.filter(i=>i.na).length,t('naText'),'']]};
+  }
+  if(typ==='brands'){
+    const by={};src.forEach(i=>{(by[i.brand||'']=by[i.brand||'']||[]).push(i)});
+    let rows=Object.keys(by).sort((a,b)=>!a-!b||a.localeCompare(b)).map(b=>{const ps=by[b];const bs=ps.flatMap(i=>i.na?[]:batchesOf(i));
+      const out=ps.filter(i=>i.qty!==''&&Number(i.qty)<=0).length,low=ps.filter(isLow).length-out,ex=bs.filter(x=>stateOf(x.bb)==='expired').length,so=bs.filter(x=>stateOf(x.bb)==='soon').length,un=ps.filter(i=>!i.bcs).length,bp=ps.filter(i=>i.bcs==='sticker'||i.bcs==='ho').length;
+      return{c:[b||t('noBrand'),String(ps.length),String(low),String(out),String(ex),String(so),String(un),String(bp)],k:out||ex?'r':low||so||bp?'o':un?'u':''}});
+    if(prob)rows=rows.filter(r=>r.k);
+    return{title:t('repBrandSum')+bt,cols:[t('brand'),t('cProducts'),t('lowStock'),t('outStock'),t('cExpB'),t('wSoon'),t('untested'),t('cBarProb')],num:[1,2,3,4,5,6,7],rows,
+      sum:[[Object.keys(by).length,t('tBrands'),''],[src.length,t('totalN'),'']]};
+  }
+  const ord={'':0,ho:1,sticker:2,ok:3};
+  let list=src.slice().sort((a,b)=>ord[a.bcs||'']-ord[b.bcs||'']||byAisle(a,b));if(prob)list=list.filter(i=>i.bcs!=='ok');
+  const c=k=>src.filter(i=>(i.bcs||'')===k).length;
+  return{title:t('repScan')+bt,cols:[t('cStatus'),t('cProduct'),t('code'),t('barcode'),t('brand'),t('fAisle'),t('fShelf')],num:[],
+    rows:list.map(i=>({c:[t('bcs_'+(i.bcs||'')),i.name,i.code,i.bar,i.brand,...loc(i)],k:!i.bcs?'u':i.bcs==='ho'?'r':i.bcs==='sticker'?'o':''})),
+    sum:[[c(''),t('bcs_'),'u'],[c('ho'),t('bcs_ho'),'r'],[c('sticker'),t('bcs_sticker'),'o'],[c('ok'),t('bcs_ok'),'']]};
+}
+const nowStr=()=>new Date().toLocaleString(st.lang==='af'?'af-ZA':'en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+/* rows */
+const PAGE=150;let shown0={};
+function paged(key,list,fn){const n=shown0[key]||PAGE;const h=list.slice(0,n).map(fn).join('');return list.length>n?h+`<button type="button" class="chip" data-more="${key}" style="width:100%;margin-top:6px">${esc(t('showMore'))} (${list.length-n})</button>`:h}
+function rowHtml(i,ctl,cls=''){
+  const p=photos[i.id];
+  const sub=[i.brand,i.code,i.bar].filter(Boolean).map(esc).join(' · ');
+  return `<div class="row ${cls}" data-id="${esc(i.id)}"><button type="button" class="main"><span class="a">${esc(i.aisle)}</span>${p?`<img class="t" alt="" src="${esc(p)}">`:'<span class="t"></span>'}<span><span class="n">${esc(i.name)}</span>${i.bcs?'':`<span class="ut">${esc(t('untested'))}</span>`}${promosFor(i).length?`<span class="wt p" style="margin-left:6px">${esc(t('promoW'))}</span>`:''}<br><span class="s">${sub}${i.shelf?'<br>'+esc(i.shelf):''}</span></span></button><div class="ctl">${ctl}</div></div>`;
+}
+const ctlPrice=i=>`<span class="pt lockOnly">${i.price?esc(fmtP(i.price)):''}</span><button type="button" class="pb" data-q="price" data-id="${esc(i.id)}">${i.price?esc(fmtP(i.price)):esc(t('addPrice'))}</button><button type="button" data-edit="${esc(i.id)}">${esc(t('edit'))}</button>`;
+const ctlStock=i=>`<span class="pt lockOnly${isLow(i)?'" style="color:var(--red)':''}">${esc(t('stock'))}: ${i.qty===''?'—':esc(i.qty)}</span><button type="button" data-step="-1" data-id="${esc(i.id)}" aria-label="minus">−</button><button type="button" class="qty${isLow(i)?' low':''}" data-q="qty" data-id="${esc(i.id)}">${i.qty===''?'—':esc(i.qty)}</button><button type="button" data-step="1" data-id="${esc(i.id)}" aria-label="plus">+</button>`;
+const ctlBcs=i=>`<div class="seg">${['ok','sticker','ho'].map(k=>`<button type="button" class="${k}${i.bcs===k?' on':''}" data-bcs="${k}" data-id="${esc(i.id)}">${esc(t('bcs_'+k))}</button>`).join('')}</div>`;
+const ctlBatch=(i,b)=>`<span class="mut" style="font-weight:600">${b?esc(batchLine(b))+' · '+esc(textOf(b.bb)):esc(bbText(i))}</span>${b?`<button type="button" data-rmb="${esc(b.id)}" data-id="${esc(i.id)}">${esc(t('batchGone'))}</button>`:''}<button type="button" data-q="bb" data-id="${esc(i.id)}">${esc(t('manageBatches'))}</button>`;
+
+/* views */
+function render(){spotMap=null;
+  const n=items.length;$('count').textContent=n+' '+(n===1?t('prod1'):t('prodN'));
+  $('sampleNote').classList.toggle('hide',!isSample);
+  const aisles=[...new Set(items.map(i=>String(i.aisle||'?')))].sort(aisleSort);
+  const brands=[...new Set(items.map(i=>i.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  $('aislesDL').innerHTML=aisles.map(a=>`<option value="${esc(a)}">`).join('');
+  $('brandsDL').innerHTML=brands.map(a=>`<option value="${esc(a)}">`).join('');
+  const low=items.filter(isLow).length,dates=items.reduce((n,i)=>n+(i.na?0:batchesOf(i).filter(b=>stateOf(b.bb)!=='later').length),0),bars=items.filter(i=>i.bcs==='sticker'||i.bcs==='ho').length,unt=items.filter(i=>!i.bcs).length;
+  const badge=(id,v)=>{$(id).textContent=v;$(id).classList.toggle('hide',!v)};
+  badge('bStock',low);badge('bDates',dates);badge('bBar',bars);badge('bPromo',promos.filter(p=>pState(p)==='active').length);badge('bUnt',unt);
+  document.querySelectorAll('#tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+view));
+  $('alerts').innerHTML=[[low,'alLow','stock','red'],[dates,'alDates','dates','org'],[unt,'alUnt','barcodes','unt'],[bars,'alBar','barcodes','red']].map(([v,k,go,c])=>`<button type="button" class="al ${v?c:''}" data-go="${go}"><b>${v}</b><span>${esc(t(k))}</span></button>`).join('');
+
+  if(view==='products'){
+    $('chips').innerHTML=`<button type="button" class="chip${aisleSel==='*'?' on':''}" data-a="*">${esc(t('fAll'))}</button>`+aisles.map(a=>`<button type="button" class="chip${a===aisleSel?' on':''}" data-a="${esc(a)}">${esc(a)}</button>`).join('');
+    const list=items.filter(i=>aisleSel==='*'||String(i.aisle)===aisleSel).sort(byAisle);
+    $('aisleList').innerHTML=paged('p',list,i=>rowHtml(i,ctlPrice(i)))||`<p class="mut">${esc(t('noneHere'))}</p>`;
+  }
+  if(view==='stock'){
+    $('stockFilter').innerHTML=[['all','fAll'],['low','fLow'],['counted','fCounted']].map(([k,l])=>`<button type="button" class="chip${stockF===k?' on':''}" data-sf="${k}">${esc(t(l))}${k==='low'&&low?' ('+low+')':''}</button>`).join('');
+    let list=items.slice().sort(byAisle);
+    if(stockF==='low')list=list.filter(isLow);if(stockF==='counted')list=list.filter(i=>i.qty!=='');
+    list.sort((a,b)=>isLow(b)-isLow(a));
+    $('stockList').innerHTML=list.length?`<div class="list">${paged('s',list,i=>rowHtml(i,ctlStock(i),isLow(i)?'lowb':''))}</div>`:`<p class="mut">${esc(t(stockF==='low'?'allGood':'noneHere'))}</p>`;
+  }
+  if(view==='dates'){
+    $('warnDays').value=st.warn;
+    const g={expired:[],soon:[],later:[],none:[],na:[]};
+    items.forEach(i=>{if(i.na)return g.na.push([i,null]);const bs=batchesOf(i);if(!bs.length)return g.none.push([i,null]);bs.forEach(b=>g[stateOf(b.bb)].push([i,b]))});
+    const srt=a=>a.sort((x,y)=>((x[1]&&x[1].bb)||'9').localeCompare((y[1]&&y[1].bb)||'9')||coll.compare(x[0].name,y[0].name));
+    $('dateList').innerHTML=[['expired','grpExpired','var(--red)','lowb'],['soon','grpSoon','var(--org)','soonb'],['later','grpLater','var(--g)',''],['none','grpNoDate','var(--line)',''],['na','grpNA','var(--mut)','']].map(([k,l,c,cls])=>g[k].length?`<div class="grp"><h3><span class="dot" style="background:${c}"></span>${esc(t(l))} (${g[k].length})</h3><div class="list">${paged('d'+k,srt(g[k]),([i,b])=>rowHtml(i,ctlBatch(i,b),cls))}</div></div>`:'').join('');
+  }
+  if(view==='barcodes'){
+    const g={ho:[],sticker:[],'':[],ok:[]};items.forEach(i=>(g[i.bcs]||g['']).push(i));
+    $('barList').innerHTML=[['','#6b3fa0'],['ho','var(--red)'],['sticker','var(--y)'],['ok','var(--g)']].map(([k,c])=>g[k].length?`<div class="grp"><h3><span class="dot" style="background:${c}"></span>${esc(t('bcs_'+k))} (${g[k].length})${k==='ho'||k==='sticker'?` <button type="button" data-copy="${k}" style="margin-left:auto">${esc(t('copyGrp'))}</button>`:''}</h3><div class="list">${paged('b'+k,g[k].sort(byAisle),i=>rowHtml(i,ctlBcs(i)))}</div></div>`:'').join('');
+  }
+  if(view==='shelves'){
+    if(shAisle==null||!aisles.includes(shAisle))shAisle=aisles[0]||null;
+    $('shAisles').innerHTML=aisles.map(a=>`<button type="button" class="chip${a===shAisle?' on':''}" data-sha="${esc(a)}">${esc(t('fAisle'))} ${esc(a)}</button>`).join('');
+    const inA=items.filter(i=>String(i.aisle||'?')===shAisle);const groups={};
+    inA.forEach(i=>{const k=i.shelf.trim()||'';(groups[k]=groups[k]||[]).push(i)});
+    const keys=Object.keys(groups).sort((a,b)=>!a-!b||a.localeCompare(b,undefined,{numeric:true}));
+    $('shList').innerHTML=keys.map(k=>{const ps=groups[k].sort((x,y)=>coll.compare(x.name,y.name));const all=ps.flatMap(warnsOf);const bad=all.some(w=>w[0]==='r');
+      return `<div class="shelf${bad?' bad':''}"><h3>${esc(k||t('noShelf'))} <span class="mut" style="font-weight:600">(${ps.length})</span></h3><div>${all.length?`<span class="wt ${bad?'r':'o'}">${all.length} ${esc(all.length===1?t('warnW'):t('warnsW'))}</span>`:`<span class="wt k">${esc(t('allOk'))}</span>`}</div><div class="list">${ps.map(i=>rowHtml(i,tagsOf(warnsOf(i)))).join('')}</div></div>`}).join('')||`<p class="mut">${esc(t('noneHere'))}</p>`;
+  }
+  if(view==='promos'){
+    const g={active:[],up:[],ended:[]};promos.forEach(p=>g[pState(p)].push(p));
+    g.active.sort((a,b)=>a.end.localeCompare(b.end));g.up.sort((a,b)=>a.start.localeCompare(b.start));g.ended.sort((a,b)=>b.end.localeCompare(a.end));g.ended=g.ended.slice(0,10);
+    const card=(p,k)=>{const ps=p.ids.map(id=>items.find(i=>i.id===id)).filter(Boolean);
+      return `<div class="promo ${k}"><span class="ptag">${esc(t(k==='active'?'pActive':k==='up'?'pUp':'pEnded'))}</span><h3>${esc(p.title)}</h3><div class="pdates">${esc(fmtD(p.start))} – ${esc(fmtD(p.end))} · ${esc(pWhen(p))}</div>
+      ${p.price||p.was?`<div class="pprice">${p.price?`<b>${esc(fmtP(p.price))}</b>`:''}${p.was?`<s>${esc(fmtP(p.was))}</s>`:''}</div>`:''}${p.details?`<p style="margin:6px 0;white-space:pre-wrap">${esc(p.details)}</p>`:''}
+      <div class="list">${ps.map(i=>rowHtml(i,'')).join('')}</div><div class="btns"><button type="button" data-pedit="${esc(p.id)}">${esc(t('edit'))}</button></div></div>`};
+    $('promoList').innerHTML=[['active','pActive'],['up','pUp'],['ended','pEnded']].map(([k,l])=>g[k].length?`<div class="grp"><h3>${esc(t(l))} (${g[k].length})</h3>${g[k].map(p=>card(p,k)).join('')}</div>`:'').join('')||`<p class="mut">${esc(t('noPromos'))}</p>`;
+  }
+  if(view==='reports'){
+    $('repType').innerHTML=[['stock','repStock'],['expiry','repExp'],['scan','repScan'],['brands','repBrandSum']].map(([k,l])=>`<button type="button" class="chip${repT===k?' on':''}" data-rt="${k}">${esc(t(l))}</button>`).join('');
+    $('repFilter').innerHTML=[['all','repAll'],['prob','repProb']].map(([k,l])=>`<button type="button" class="chip${repF===k?' on':''}" data-rf="${k}">${esc(t(l))}</button>`).join('');
+    const bl=[...new Set(items.map(i=>i.brand||''))].sort((a,b)=>!a-!b||a.localeCompare(b));if(repB!=null&&!bl.includes(repB))repB=null;
+    $('repBrand').innerHTML=`<option value="__all">${esc(t('brandAll'))}</option>`+bl.map(b=>`<option value="${esc(b)}"${repB===b?' selected':''}>${esc(b||t('noBrand'))}</option>`).join('');
+    const r=reportData();
+    $('repOut').innerHTML=`<div class="rep"><h3>${esc(r.title)}</h3><p class="gen">${esc(t('generated'))} ${esc(nowStr())}</p><div class="sumr">${r.sum.map(([n,l,c])=>`<span class="${c}"><b>${n}</b>${esc(l)}</span>`).join('')}</div>
+      <div class="scroll"><table class="rtab stack"><thead><tr>${r.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.slice(0,shown0.r||300).map(x=>`<tr class="${x.k}">${x.c.map((v,k)=>`<td class="${r.num.includes(k)?'n':''}">${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${r.cols.length}">${esc(t('noneHere'))}</td></tr>`}</tbody></table></div>${r.rows.length>(shown0.r||300)?`<button type="button" class="chip noprint" data-more="r" style="width:100%;margin-top:6px">${esc(t('showMore'))} (${r.rows.length-(shown0.r||300)})</button>`:''}</div>`;
+  }
+  if(view==='brands'){
+    const q=norm($('brandQ').value);
+    const counts={};items.forEach(i=>{const b=i.brand||'';counts[b]=(counts[b]||0)+1});
+    const keys=Object.keys(counts).filter(b=>!q||norm(b).includes(q)).sort((a,b)=>!a-!b||a.localeCompare(b));
+    $('brandChips').innerHTML=keys.map(b=>`<button type="button" class="chip${brandSel===b?' on':''}" data-brand="${esc(b)}">${esc(b||t('noBrand'))} (${counts[b]})</button>`).join('')||`<p class="mut">${esc(t('noneHere'))}</p>`;
+    $('brandList').innerHTML=brandSel==null?'':items.filter(i=>(i.brand||'')===brandSel).sort(byAisle).map(i=>rowHtml(i,ctlPrice(i))).join('');
+  }
+}
+function go(v){view=v;render();window.scrollTo({top:0});const b=document.querySelector('#tabs .on');if(b)b.scrollIntoView({inline:'nearest',block:'nearest'})}
+
+/* sign */
+let shown=null;
+function showOne(i){
+  shown=i;$('matches').innerHTML='';
+  const low=isLow(i),bs=bbState(i);
+  const bcsPill=i.bcs?`<span class="pill ${i.bcs==='ok'?'w':i.bcs==='sticker'?'y':'r'}">${esc(t('bcs_'+i.bcs))}</span>`:`<span class="pill u">${esc(t('bcs_'))}</span>`;
+  $('result').innerHTML=`<div class="sign"><div class="num"><small>${esc(t('aisle'))}</small><b>${esc(i.aisle)}</b></div><div><h2>${esc(i.name)}</h2>${i.shelf?`<span class="pill y">${esc(i.shelf)}</span>`:''}${bcsPill}
+  ${(()=>{const o=sameSpot(i,i.aisle,i.shelf);return o.length?`<div class="meta"><span class="pill o" style="margin:0">${esc(t('alsoHere'))}: ${o.map(x=>esc(x.name)).join(', ')}</span></div>`:''})()}<div class="meta">${i.brand?`<span>${esc(t('brand'))}: ${esc(i.brand)}</span>`:''}${i.code?`<span>${esc(t('code'))}: ${esc(i.code)}</span>`:''}${i.bar?`<span>${esc(t('barcode'))}: ${esc(i.bar)}</span>`:''}</div>${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}</div>
+  ${promosFor(i).map(p=>`<div class="pban">${esc(t('promoW'))}: ${esc(p.title)}${p.price?` · <b>${esc(fmtP(p.price))}</b>`:''}${p.was?` <s>${esc(fmtP(p.was))}</s>`:''} · ${esc(t('until'))} ${esc(fmtD(p.end))}</div>`).join('')}
+  <div class="facts">
+   <div class="fact"><small>${esc(t('price'))}</small><b>${i.price?esc(fmtP(i.price)):esc(t('noPrice'))}</b>${i.priceDate?`<span class="x">${esc(t('updated'))} ${esc(fmtD(i.priceDate))}</span>`:''}<button type="button" class="yel" data-q="price" data-id="${esc(i.id)}">${esc(i.price?t('changePrice'):t('addPrice'))}</button></div>
+   <div class="fact"><small>${esc(t('stock'))}</small><b>${i.qty===''?esc(t('notCounted')):esc(i.qty)}</b>${low?`<span class="pill r" style="margin:0;justify-self:start">${esc(Number(i.qty)<=0?t('outStock'):t('lowStock'))}</span>`:i.min!==''?`<span class="x">${esc(t('warnAt'))} ${esc(i.min)}</span>`:''}<span class="qs"><button type="button" data-step="-1" data-id="${esc(i.id)}" aria-label="minus">−</button><button type="button" style="flex:1" data-q="qty" data-id="${esc(i.id)}">${esc(t('setCount'))}</button><button type="button" data-step="1" data-id="${esc(i.id)}" aria-label="plus">+</button></span></div>
+   <div class="fact"><small>${esc(t('bb'))}</small>${(()=>{if(i.na)return`<b>${esc(t('naText'))}</b>`;const bs=batchesOf(i);if(!bs.length)return`<b>${esc(t('noDate'))}</b>`;return`<b>${esc(fmtD(bs[0].bb))}</b><span class="pill ${pillOf(bs[0].bb)}" style="margin:0;justify-self:start">${esc(textOf(bs[0].bb))}</span>${bs.length>1?`<div class="blist">${bs.map(b=>`<span>${esc(batchLine(b))} · ${esc(textOf(b.bb))}</span>`).join('')}</div>`:''}`})()}<button type="button" data-q="bb" data-id="${esc(i.id)}">${esc(t('manageBatches'))}</button></div>
+  </div>
+  ${photos[i.id]?`<img class="pic" alt="" src="${esc(photos[i.id])}">`:''}<div class="acts"><button type="button" data-edit="${esc(i.id)}">${esc(t('edit'))}</button><button type="button" id="again">${esc(t('findAnother'))}</button></div></div>`;
+}
+function refreshShown(){if(shown&&items.includes(shown)&&$('result').querySelector('.sign'))showOne(shown)}
+function find(raw){
+  const q=norm(raw);if(!q){$('result').innerHTML='';$('matches').innerHTML='';shown=null;return}
+  const exact=items.filter(i=>norm(i.bar)===q||norm(i.code)===q);
+  if(exact.length===1)return showOne(exact[0]);
+  const w=q.split(/\s+/);
+  const hits=exact.length?exact:items.filter(i=>{const s=norm([i.name,i.code,i.bar,i.brand].join(' '));return w.every(x=>s.includes(x))});
+  if(hits.length===1)return showOne(hits[0]);
+  shown=null;
+  if(!hits.length){
+    const isCode=/^[0-9]{6,}$/.test(q);$('matches').innerHTML='';
+    $('result').innerHTML=`<div class="empty"><h2>${esc(t('notOnList'))}</h2><p class="mut">${esc(t('nothing'))}: “${esc(raw.trim())}”</p><button class="pri" type="button" id="addFound">${esc(t('addItNow'))}</button><p class="lockOnly" style="font-weight:600">${esc(t('askManager'))}</p></div>`;
+    $('addFound').onclick=()=>openForm(null,isCode?{bar:raw.trim()}:{name:raw.trim()});return;
+  }
+  $('result').innerHTML=`<p class="mut" style="margin:16px 0 0">${hits.length} ${esc(t('matches'))}</p>`;
+  $('matches').innerHTML=hits.slice(0,60).sort(byAisle).map(i=>rowHtml(i,ctlPrice(i))).join('');
+}
+
+/* product form */
+function showFormPhoto(u){$('fImg').classList.toggle('hide',!u);if(u)$('fImg').src=u;else $('fImg').removeAttribute('src');$('fPhotoDel').classList.toggle('hide',!u);$('fPhotoBtn').textContent=u?t('retake'):t('takePhoto')}
+let spotOK=false;
+function checkSpot(){const o=sameSpot(editing,$('fAisle').value,$('fShelf').value);const m=$('spotMsg');
+  m.classList.toggle('hide',!o.length);m.textContent=o.length?`${t('sameSpotWarn')} ${o.map(x=>x.name).join(', ')}.`:'';
+  const b=$('pf').querySelector('button[type=submit]');b.textContent=o.length&&spotOK?t('saveAnyway'):t('save');return o.length}
+function openForm(item,pre={}){
+  editing=item;const v=item||pre;
+  $('pfTitle').textContent=item?t('editProduct'):t('addProduct');
+  for(const [id,k] of [['fBar','bar'],['fCode','code'],['fName','name'],['fBrand','brand'],['fAisle','aisle'],['fShelf','shelf'],['fPrice','price'],['fQty','qty'],['fMin','min'],['fBcs','bcs'],['fNotes','notes']])$(id).value=v[k]||'';
+  formB={na:!!v.na,batches:(v.batches||[]).map(b=>({...b}))};$('fBBsum').textContent=sumBatches(formB);
+  $('del').classList.toggle('hide',!item);$('del').textContent=t('del');$('del').dataset.sure='';
+  spotOK=false;checkSpot();
+  $('dupMsg').classList.add('hide');$('fCamMsg').textContent='';$('fPhotoMsg').textContent='';
+  formPhoto=undefined;showFormPhoto(item?photos[item.id]:null);
+  $('dlg').classList.remove('hide');setTimeout(()=>(v.bar&&!v.name?$('fName'):$('fBar')).focus(),30);
+}
+const closeForm=()=>{$('dlg').classList.add('hide');editing=null};
+const formErr=m=>{$('dupMsg').textContent=m;$('dupMsg').classList.remove('hide')};
+$('pf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const g=id=>$(id).value.trim();
+  const d={bar:g('fBar'),code:g('fCode'),name:g('fName'),brand:g('fBrand'),aisle:g('fAisle'),shelf:g('fShelf'),na:formB.na,batches:formB.batches,bcs:$('fBcs').value,notes:g('fNotes')};
+  const pp=parseP(g('fPrice')),qq=parseN(g('fQty')),mm=parseN(g('fMin'));
+  if(pp===null||qq===null||mm===null)return formErr(t('numErr'));
+  d.price=pp;d.qty=qq;d.min=mm;
+  if(checkSpot()&&!spotOK){spotOK=true;checkSpot();$('spotMsg').scrollIntoView({block:'nearest'});return}
+  const dup=d.bar&&items.find(i=>i!==editing&&norm(i.bar)===norm(d.bar));
+  if(dup)return formErr(`${t('dup')} “${dup.name}” (${t('fAisle')} ${dup.aisle}).`);
+  if(!editing||editing.price!==pp)d.priceDate=pp?today():'';
+  if(!editing)leaveSample();
+  let it;if(editing&&items.includes(editing)){Object.assign(editing,d);it=editing}else{it={...d,id:uid()};items.push(it)}
+  if(formPhoto!==undefined){if(formPhoto){photos[it.id]=formPhoto;photoPut(it.id,formPhoto)}else{delete photos[it.id];photoDel(it.id)}}
+  save();closeForm();if(view==='find')showOne(it);
+});
+$('cancel').onclick=closeForm;
+['fAisle','fShelf'].forEach(id=>$(id).addEventListener('input',()=>{spotOK=false;checkSpot()}));
+$('del').onclick=()=>{const b=$('del');if(!b.dataset.sure){b.dataset.sure='1';b.textContent=t('delSure');return}
+  const gone=editing;items=items.filter(i=>i!==gone);if(gone){delete photos[gone.id];photoDel(gone.id)}if(shown===gone){shown=null;$('result').innerHTML=''}save();closeForm()};
+$('fPhotoBtn').onclick=()=>$('fPhoto').click();$('fGalBtn').onclick=()=>$('fGal').click();
+$('fPhotoDel').onclick=()=>{formPhoto=null;showFormPhoto(null)};
+const onPhoto=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;$('fPhotoMsg').textContent=t('addingPhoto');
+  try{formPhoto=await shrink(f);showFormPhoto(formPhoto);$('fPhotoMsg').textContent='';
+    if(!$('fBar').value.trim()){const c=await readCode(f).catch(()=>null);if(c){$('fBar').value=c;$('fPhotoMsg').textContent=t('barFromPhoto')}}
+  }catch(err){$('fPhotoMsg').textContent=t('badPhoto')}
+};
+$('fPhoto').onchange=onPhoto;$('fGal').onchange=onPhoto;
+
+/* quick edit: price, qty, best before */
+let qItem=null,qKind=null,formB={na:false,batches:[]},bdTarget=null,bdDone=null,bdRows=[];
+function openBatches(name,target,done){bdTarget=target;bdDone=done;bdRows=target.batches.map(b=>({...b}));if(!bdRows.length&&!target.na)bdRows.push({id:uid(),bb:'',qty:'',lot:''});$('bdName').textContent=name||'';$('bdNA').checked=!!target.na;drawB();$('bd').classList.remove('hide')}
+function drawB(){const na=$('bdNA').checked;$('bdRows').classList.toggle('hide',na);$('bdAdd').classList.toggle('hide',na);
+  $('bdRows').innerHTML=bdRows.map((b,k)=>`<div class="brow" data-k="${k}"><label>${esc(t('newDate'))}<input type="date" data-f="bb" value="${esc(b.bb)}"></label><label>${esc(t('qtyOpt'))}<input inputmode="numeric" data-f="qty" value="${esc(b.qty)}"></label><label>${esc(t('lotNo'))}<input data-f="lot" value="${esc(b.lot)}"></label><button type="button" class="warn rmb" data-rk="${k}">${esc(t('removeBatch'))}</button>${b.bb?`<span class="bst" style="color:${stateOf(b.bb)==='expired'?'var(--red)':stateOf(b.bb)==='soon'?'var(--org)':'var(--mut)'}">${esc(textOf(b.bb))}</span>`:''}</div>`).join('')}
+$('bdRows').addEventListener('input',e=>{const r=e.target.closest('.brow');if(r&&e.target.dataset.f)bdRows[+r.dataset.k][e.target.dataset.f]=e.target.value});
+$('bdRows').addEventListener('change',e=>{if(e.target.dataset.f==='bb')drawB()});
+$('bdRows').addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(b){bdRows.splice(+b.dataset.rk,1);drawB()}});
+$('bdAdd').onclick=()=>{bdRows.push({id:uid(),bb:'',qty:'',lot:''});drawB();const ins=$('bdRows').querySelectorAll('input[type=date]');ins[ins.length-1]&&ins[ins.length-1].focus()};
+$('bdNA').onchange=drawB;
+$('bdCancel').onclick=()=>$('bd').classList.add('hide');
+$('bd').addEventListener('click',e=>{if(e.target.id==='bd')$('bd').classList.add('hide')});
+$('bdf').addEventListener('submit',e=>{e.preventDefault();const na=$('bdNA').checked;
+  bdTarget.na=na;bdTarget.batches=na?[]:bdRows.filter(b=>b.bb).map(b=>({id:b.id||uid(),bb:b.bb,qty:(parseN(b.qty)||''),lot:b.lot.trim()}));
+  $('bd').classList.add('hide');bdDone&&bdDone()});
+$('fBBbtn').onclick=()=>openBatches($('fName').value,formB,()=>{$('fBBsum').textContent=sumBatches(formB)});
+function openQ(kind,i){
+  qItem=i;qKind=kind;const inp=$('qdIn');$('qdErr').classList.add('hide');$('qdName').textContent=i.name;
+  $('qdClear').classList.toggle('hide',!(kind==='bb'&&i.bb));$('qdNA').classList.toggle('hide',!(kind==='bb'&&i.bb!=='na'));
+  if(kind==='price'){$('qdTitle').textContent=t('changePrice');$('qdLabel').textContent=t('newPrice');inp.type='text';inp.inputMode='decimal';inp.value=i.price||'';$('qdOld').textContent=i.price?`${t('now')} ${fmtP(i.price)}${i.priceDate?' · '+t('updated')+' '+fmtD(i.priceDate):''}`:t('noPrice')}
+  if(kind==='qty'){$('qdTitle').textContent=t('setCount');$('qdLabel').textContent=t('newCount');inp.type='text';inp.inputMode='decimal';inp.value=i.qty||'';$('qdOld').textContent=i.qty===''?t('notCounted'):`${t('now')} ${i.qty}`}
+  if(kind==='bb'){$('qdTitle').textContent=i.bb?t('changeDate'):t('setDate');$('qdLabel').textContent=t('newDate');inp.type='date';inp.value=i.bb&&i.bb!=='na'?i.bb:'';$('qdOld').textContent=i.bb==='na'?t('naText'):i.bb?`${t('now')} ${fmtD(i.bb)} · ${bbText(i)}`:t('noDate')}
+  $('qd').classList.remove('hide');setTimeout(()=>{inp.focus();try{inp.select()}catch(e){}},30);
+}
+const closeQ=()=>{$('qd').classList.add('hide');qItem=null};
+$('qdf').addEventListener('submit',e=>{
+  e.preventDefault();const i=qItem;if(!i)return;const v=$('qdIn').value;
+  if(qKind==='price'){const p=parseP(v);if(p===null||p===''){$('qdErr').textContent=t('numErr');$('qdErr').classList.remove('hide');return}if(i.price!==p){i.price=p;i.priceDate=today()}}
+  if(qKind==='qty'){const n=parseN(v);if(n===null){$('qdErr').textContent=t('numErr');$('qdErr').classList.remove('hide');return}i.qty=n}
+  if(qKind==='bb')i.bb=v||'';
+  save();closeQ();refreshShown();
+});
+$('qdNA').onclick=()=>{if(qItem){qItem.bb='na';save();closeQ();refreshShown()}};
+$('qdClear').onclick=()=>{if(qItem){qItem.bb='';save();closeQ();refreshShown()}};
+$('qdCancel').onclick=closeQ;
+
+/* promotion form */
+let prEditing=null,prIds=[];
+function openPromo(p){prEditing=p||null;$('prTitleH').textContent=p?t('editPromo'):t('addPromo');
+  $('prTitle').value=p?p.title:'';$('prPrice').value=p?p.price:'';$('prWas').value=p?p.was:'';$('prStart').value=p?p.start:today();$('prEnd').value=p?p.end:'';$('prDetails').value=p?p.details:'';
+  prIds=p?p.ids.slice():[];$('prSearch').value='';$('prSug').innerHTML='';$('prErr').classList.add('hide');$('prDel').classList.toggle('hide',!p);$('prDel').textContent=t('del');$('prDel').dataset.sure='';drawPrChips();$('prd').classList.remove('hide');setTimeout(()=>$('prTitle').focus(),30)}
+function drawPrChips(){$('prChips').innerHTML=prIds.map(id=>{const i=items.find(x=>x.id===id);return i?`<button type="button" class="chip on" data-prx="${esc(id)}">${esc(i.name)} ✕</button>`:''}).join('')}
+$('prSearch').addEventListener('input',()=>{const q=norm($('prSearch').value);if(!q){$('prSug').innerHTML='';return}const w=q.split(/\s+/);
+  const hits=items.filter(i=>!prIds.includes(i.id)&&w.every(x=>norm([i.name,i.code,i.bar,i.brand].join(' ')).includes(x))).slice(0,8);
+  $('prSug').innerHTML=hits.map(i=>`<button type="button" class="chip" style="text-align:left" data-pra="${esc(i.id)}">+ ${esc(i.name)} <span class="mut">${esc([i.brand,i.code].filter(Boolean).join(' · '))}</span></button>`).join('')});
+$('prSug').addEventListener('click',e=>{const b=e.target.closest('[data-pra]');if(!b)return;prIds.push(b.dataset.pra);
+  if(!$('prWas').value&&prIds.length===1){const i=items.find(x=>x.id===b.dataset.pra);if(i&&i.price)$('prWas').value=i.price}
+  $('prSearch').value='';$('prSug').innerHTML='';drawPrChips();$('prSearch').focus()});
+$('prChips').addEventListener('click',e=>{const b=e.target.closest('[data-prx]');if(b){prIds=prIds.filter(x=>x!==b.dataset.prx);drawPrChips()}});
+$('prCancel').onclick=()=>$('prd').classList.add('hide');
+$('prd').addEventListener('click',e=>{if(e.target.id==='prd')$('prd').classList.add('hide')});
+$('prDel').onclick=()=>{const b=$('prDel');if(!b.dataset.sure){b.dataset.sure='1';b.textContent=t('delSure');return}promos=promos.filter(p=>p!==prEditing);$('prd').classList.add('hide');savePromos()};
+$('prf').addEventListener('submit',e=>{e.preventDefault();const pr=parseP($('prPrice').value),was=parseP($('prWas').value);const err=m=>{$('prErr').textContent=m;$('prErr').classList.remove('hide')};
+  if(pr===null||was===null)return err(t('numErr'));const st0=$('prStart').value,en=$('prEnd').value;if(en<st0)return err(t('pDateErr'));
+  const d={title:$('prTitle').value.trim(),price:pr,was,start:st0,end:en,details:$('prDetails').value.trim(),ids:prIds.slice()};
+  if(prEditing)Object.assign(prEditing,d);else promos.push({...d,id:uid()});$('prd').classList.add('hide');savePromos()});
+/* clicks */
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('button');if(!el)return;
+  const byId=()=>items.find(x=>x.id===el.dataset.id);
+  if(!unlocked&&(el.dataset.pedit||el.hasAttribute('data-padd')||el.dataset.q||el.dataset.rmb||el.dataset.step||el.dataset.bcs||el.dataset.edit||el.hasAttribute('data-add')))return;
+  if(el.dataset.lang){st.lang=el.dataset.lang;saveSt();applyLang();render();refreshShown();return}
+  if(el.dataset.v){go(el.dataset.v);return}
+  if(el.dataset.go){go(el.dataset.go);return}
+  if(el.hasAttribute('data-add')){openForm(null,{aisle:aisleSel!=='*'?aisleSel:''});return}
+  if(el.dataset.q){const i=byId();if(!i)return;if(el.dataset.q==='bb')openBatches(i.name,i,()=>{save();refreshShown()});else openQ(el.dataset.q,i);return}
+  if(el.dataset.rmb){const i=byId();if(i){i.batches=i.batches.filter(b=>b.id!==el.dataset.rmb);save();refreshShown()}return}
+  if(el.dataset.step){const i=byId();if(i){i.qty=String(Math.max(0,(Number(i.qty)||0)+Number(el.dataset.step)));save();refreshShown()}return}
+  if(el.dataset.bcs){const i=byId();if(i){i.bcs=i.bcs===el.dataset.bcs?'':el.dataset.bcs;save();refreshShown()}return}
+  if(el.dataset.edit){openForm(items.find(x=>x.id===el.dataset.edit));return}
+  if(el.dataset.a){aisleSel=el.dataset.a;render();return}
+  if(el.hasAttribute('data-padd')){openPromo(null);return}
+  if(el.dataset.pedit){openPromo(promos.find(p=>p.id===el.dataset.pedit));return}
+  if(el.dataset.more){shown0[el.dataset.more]=(shown0[el.dataset.more]||PAGE)+PAGE*2;render();return}
+  if(el.dataset.rt){repT=el.dataset.rt;render();return}
+  if(el.dataset.rf){repF=el.dataset.rf;render();return}
+  if(el.dataset.sha){shAisle=el.dataset.sha;render();return}
+  if(el.dataset.sf){stockF=el.dataset.sf;render();return}
+  if(el.dataset.brand!==undefined){brandSel=brandSel===el.dataset.brand?null:el.dataset.brand;render();return}
+  if(el.dataset.copy){
+    const txt=items.filter(i=>i.bcs===el.dataset.copy).sort(byAisle).map(i=>[i.name,i.brand,i.code&&t('code')+' '+i.code,i.bar&&t('barcode')+' '+i.bar,t('fAisle')+' '+i.aisle].filter(Boolean).join(' – ')).join('\n');
+    const head=t('bcs_'+el.dataset.copy)+':\n';
+    try{await navigator.clipboard.writeText(head+txt);el.textContent=t('copied')}catch(err){$('copyArea').value=head+txt;$('copyArea').classList.remove('hide');$('copyArea').select();el.textContent=t('copyBlocked')}
+    return}
+  if(el.classList.contains('main')){const r=el.closest('.row');const i=items.find(x=>x.id===r.dataset.id);if(i){view='find';render();showOne(i);window.scrollTo({top:0})}return}
+  if(el.id==='again'){$('result').innerHTML='';shown=null;$('q').value='';$('q').focus();return}
+});
+['dlg','qd'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)(id==='dlg'?closeForm:closeQ)()}));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['pinD','bd','prd'])if(!$(id).classList.contains('hide')){$(id).classList.add('hide');return}if(!$('scan').classList.contains('hide'))stopScan();else if(!$('qd').classList.contains('hide'))closeQ();else if(!$('dlg').classList.contains('hide'))closeForm()});
+$('sf').addEventListener('submit',e=>{e.preventDefault();find($('q').value);$('q').select()});
+$('warnDays').addEventListener('change',()=>{const n=Math.round(Number($('warnDays').value));if(n>=1&&n<=365){st.warn=n;saveSt();render()}});
+$('brandQ').addEventListener('input',render);
+
+/* report actions */
+$('repPrint').onclick=()=>{try{window.print()}catch(e){}setTimeout(()=>{$('repMsg').textContent=t('printBlocked')},400)};
+$('repBrand').onchange=e=>{repB=e.target.value==='__all'?null:e.target.value;render()};
+/* tiny built-in Excel (.xlsx) writer, works offline */
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const [name,str] of files){const nb=enc.encode(name),db=enc.encode(str),crc=crc32(db);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,db);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+db.length}
+  const cdLen=cd.reduce((n,a)=>n+a.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdLen,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+const colL=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+function sheetXml(r){const rows=[[r.title],[t('generated')+' '+nowStr()],[r.sum.map(([n,l])=>n+' '+l).join(' · ')],[],r.cols,...r.rows.map(x=>x.c.map((v,k)=>r.num.includes(k)&&v!==''&&v!=null&&isFinite(Number(v))?Number(v):(v??'')))];
+  const w=r.cols.map((c,k)=>Math.min(45,Math.max(String(c).length,...r.rows.map(x=>String(x.c[k]??'').length))+3));
+  const body=rows.map((row,ri)=>`<row r="${ri+1}">${row.map((v,ci)=>{const ref=colL(ci)+(ri+1);const st=ri===0?' s="1"':ri===4?' s="2"':'';
+    return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:v===''?'':`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x,k)=>`<col min="${k+1}" max="${k+1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`}
+function makeXlsx(reps){const nm=reps.map((r,k)=>(r.title.split(' – ')[0].replace(/[\\/?*\[\]:]/g,'').slice(0,28)||'Sheet')+(reps.filter(x=>x.title.split(' – ')[0]===r.title.split(' – ')[0]).length>1?' '+(k+1):''));
+  const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${reps.map((r,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${reps.map((r,k)=>`<sheet name="${xe(nm[k])}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${reps.map((r,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join('')}<Relationship Id="rId${reps.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0059A9"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...reps.map((r,k)=>[`xl/worksheets/sheet${k+1}.xml`,sheetXml(r)])];
+  return zip(files)}
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const fname=x=>x.replace(/[^\w ().-]/g,'').trim()+' '+today()+'.xlsx';
+function csvFallback(r){const q=v=>/[",\n;]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+  const csv=[r.cols,...r.rows.map(x=>x.c)].map(row=>row.map(v=>q(String(v??''))).join(',')).join('\n');
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download=r.title.replace(/[^\w -]/g,'')+' '+today()+'.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){}}
+$('repCsv').onclick=()=>{const r=reportData();try{saveBlob(makeXlsx([r]),fname(r.title));$('repMsg').textContent=t('dlDone')}catch(e){$('repMsg').textContent=t('noDownload')}};
+$('repAllX').onclick=()=>{try{saveBlob(makeXlsx(['stock','expiry','scan','brands'].map(k=>reportData(k))),fname(t('tReports')+(repB==null?'':' '+(repB||t('noBrand')))));$('repMsg').textContent=t('dlDone')}catch(e){$('repMsg').textContent=t('noDownload')}};
+const reportText=r=>[r.title,t('generated')+' '+nowStr(),r.sum.map(([n,l])=>n+' '+l).join(' · '),'',...r.rows.map(x=>x.c.filter(v=>v!==''&&v!=null).join(' – '))].join('\n');
+$('repCopy').onclick=async()=>{const txt=reportText(reportData());
+  try{await navigator.clipboard.writeText(txt);$('repMsg').textContent=t('copied')}catch(e){$('repArea').value=txt;$('repArea').classList.remove('hide');$('repArea').select();$('repMsg').textContent=t('copyBlocked')}};
+try{$('repTo').value=st.mailTo||''}catch(e){}
+$('repTo').addEventListener('change',()=>{st.mailTo=$('repTo').value.trim();saveSt()});
+function mailText(r,note){const to=$('repTo').value.trim();let body=reportText(r);if(body.length>1800)body=body.slice(0,1800).replace(/\n[^\n]*$/,'')+'\n'+t('emailMore');
+  location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(r.title+' – '+nowStr())+'&body='+encodeURIComponent(body);$('repMsg').textContent=note||t('emailOpened')}
+$('repMailT').onclick=()=>mailText(reportData());
+$('repMailX').onclick=async()=>{const r=reportData();
+  try{const file=new File([makeXlsx([r])],fname(r.title),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:r.title,text:r.title+' – '+nowStr()});$('repMsg').textContent=t('emailShared');return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  mailText(r,t('emailNoShare'))};
+/* CSV */
+function parseCSV(s){const rows=[];let row=[],f='',q=false;
+  for(let k=0;k<s.length;k++){const ch=s[k];
+    if(q){if(ch=='"'){if(s[k+1]=='"'){f+='"';k++}else q=false}else f+=ch}
+    else if(ch=='"')q=true;else if(ch==','||ch==';'||ch=='\t'){row.push(f);f=''}
+    else if(ch=='\n'){row.push(f);rows.push(row);row=[];f=''}else if(ch!='\r')f+=ch}
+  if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(c=>c.trim()))}
+function importText(s){
+  const rows=parseCSV(s);if(!rows.length)return t('nothingLoad');
+  let map={bar:0,code:1,name:2,aisle:3,shelf:4,notes:5,price:6,pdate:7},start=0;
+  const h=rows[0].map(norm);
+  if(h.some(x=>/barcode|name|aisle|code|naam|gang/.test(x))){
+    start=1;const f=re=>h.findIndex(x=>re.test(x));
+    map={bar:f(/bar|ean|upc|strepie/),code:f(/^(product ?|produk)?(code|kode)$|sku|item ?(no|code)|stock ?code/),name:f(/name|naam|desc|beskryw/),brand:f(/brand|handelsnaam|merk/),aisle:f(/aisle|isle|gang|location/),shelf:f(/shelf|rak|spot|bay/),
+      price:f(/^price$|^prys$|selling|verkoop/),pdate:f(/price updated|prys opgedateer/),qty:f(/^(qty|quantity|on hand|stock on hand|voorraad|aantal|hoeveelheid)/),min:f(/^min|reorder|low|waarsku/),bb:f(/best|expir|verval/),bcs:f(/status/),notes:f(/note|nota/)};
+  }
+  leaveSample();let a=0,u=0;
+  for(const r of rows.slice(start)){
+    const g=k=>map[k]!=null&&map[k]>=0?(r[map[k]]||'').trim():'';
+    const d={bar:g('bar'),code:g('code'),name:g('name'),brand:g('brand'),aisle:g('aisle'),shelf:g('shelf'),notes:g('notes')};
+    if(!d.name&&!d.bar&&!d.code)continue;
+    const pp=parseP(g('price'));if(pp){d.price=pp;d.priceDate=parseDate(g('pdate'))}
+    const qq=parseN(g('qty'));if(qq)d.qty=qq;const mm=parseN(g('min'));if(mm)d.min=mm;
+    const bbr=norm(g('bb'));let newB=[],isNA=false;if(/^(n\/?a|n\.v\.t\.?|nvt|none|geen|-)$/.test(bbr))isNA=true;else newB=bbr.split(/[|]/).map(parseDate).filter(Boolean);const bc=parseBcs(g('bcs'));if(bc)d.bcs=bc;
+    const ex=items.find(i=>(d.bar&&norm(i.bar)===norm(d.bar))||(!d.bar&&d.code&&norm(i.code)===norm(d.code)));
+    if(ex){const old=ex.price;for(const k in d)if(d[k])ex[k]=d[k];if(isNA){ex.na=true;ex.batches=[]}for(const x of newB)if(!ex.batches.some(b=>b.bb===x)){ex.na=false;ex.batches.push({id:uid(),bb:x,qty:'',lot:''})}if(d.price&&d.price!==old&&!d.priceDate)ex.priceDate=today();u++}
+    else{const n={bar:'',code:'',name:'',brand:'',aisle:'',shelf:'',price:'',priceDate:'',qty:'',min:'',bcs:'',notes:'',...d,na:isNA,batches:newB.map(x=>({id:uid(),bb:x,qty:'',lot:''})),id:uid()};if(n.price&&!n.priceDate)n.priceDate=today();items.push(n);a++}
+  }
+  save();return t('loaded').replace('{a}',a).replace('{u}',u);
+}
+function toCSV(){
+  const q=v=>/[",\n;]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+  const cols=['bar','code','name','brand','aisle','shelf','price','priceDate','qty','min','bbx','bcs','notes'];
+  return['barcode,code,name,brand,aisle,shelf,price,price updated,qty,min,best before,barcode status,notes',...items.map(i=>cols.map(c=>q(String(c==='bbx'?(i.na?'N/A':batchesOf(i).map(b=>b.bb).join('|')):(i[c]||'')))).join(','))].join('\n');
+}
+$('impBtn').onclick=()=>$('imp').click();
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();e.target.value='';
+  let j=null;try{j=JSON.parse(txt)}catch(x){}
+  if(j&&Array.isArray(j.items)){leaveSample();let a=0,u=0;for(const it of j.items){const ex=items.find(x=>x.id===it.id);if(ex){Object.assign(ex,it);u++}else{items.push(it);a++}}
+    for(const p of (j.promos||[])){const ex=promos.find(x=>x.id===p.id);if(ex)Object.assign(ex,p);else promos.push(p)}
+    load2();save();savePromos();$('ioMsg').textContent=t('loaded').replace('{a}',a).replace('{u}',u);return}
+  $('ioMsg').textContent=importText(txt)};
+$('expBtn').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'aisle-finder',v:1,made:new Date().toISOString(),items,promos})],{type:'application/json'}));a.download='aisle-finder-backup '+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('ioMsg').textContent=t('backupSaved')}catch(err){$('ioMsg').textContent=t('noDownload')}};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(toCSV());$('ioMsg').textContent=t('listCopied')}catch(err){$('pasteBox').classList.remove('hide');$('pasteTxt').value=toCSV();$('pasteTxt').select();$('ioMsg').textContent=t('copyBlocked')}};
+$('pasteBtn').onclick=()=>{$('pasteBox').classList.toggle('hide');$('pasteTxt').value='';$('pasteTxt').focus()};
+$('pasteGo').onclick=()=>{$('ioMsg').textContent=importText($('pasteTxt').value);$('pasteBox').classList.add('hide')};
+
+/* camera */
+async function readCode(f){
+  const img=await createImageBitmap(f);let code=null;
+  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector().detect(img);if(r[0])code=r[0].rawValue}catch(x){}}
+  if(!code&&window.ZXing){const c=document.createElement('canvas');const s=Math.min(1,1600/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const hints=new Map();hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+    try{code=new ZXing.MultiFormatReader().decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c))),hints).getText()}catch(x){}}
+  return code;
+}
+let stream=null,running=false,scanFallback=null;
+function stopScan(){running=false;if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}$('vid').srcObject=null;$('scan').classList.add('hide')}
+async function startScan(done,fallback){
+  scanFallback=fallback;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fallback();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}}})}catch(e){fallback();return}
+  $('scan').classList.remove('hide');const v=$('vid');v.srcObject=stream;try{await v.play()}catch(e){}
+  const det=('BarcodeDetector' in window)?new BarcodeDetector():null;const c=document.createElement('canvas');running=true;
+  const tick=async()=>{if(!running)return;let code=null;
+    try{if(det){const r=await det.detect(v);if(r[0])code=r[0].rawValue}
+      else if(window.ZXing&&v.videoWidth){const s=Math.min(1,900/v.videoWidth);c.width=v.videoWidth*s;c.height=v.videoHeight*s;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+        try{code=new ZXing.MultiFormatReader().decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(x){}}}catch(e){}
+    if(code){try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}stopScan();done(code)}else setTimeout(tick,200)};
+  tick();
+}
+$('scanClose').onclick=stopScan;
+$('scanPhoto').onclick=()=>{stopScan();scanFallback&&scanFallback()};
+function hookCam(btn,input,msg,done){
+  $(btn).onclick=()=>{$(msg).textContent='';startScan(done,()=>$(input).click())};
+  $(input).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$(msg).textContent=t('reading');
+    try{const code=await readCode(f);if(code){$(msg).textContent='';done(code)}else $(msg).textContent=t('noRead')}catch(err){$(msg).textContent=t('noPhoto')}};
+}
+hookCam('camBtn','cam','camMsg',code=>{view='find';render();$('q').value=code;find(code)});
+hookCam('fCamBtn','fCam','fCamMsg',code=>{$('fBar').value=code;$('fName').focus()});
+
+/* manager lock */
+let unlocked=false,pinMode='enter',idleT=null;
+async function hashPin(p){const m='aisleFinder:'+p;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of m)h=(h*33^c.charCodeAt(0))>>>0;return 'x'+h.toString(16)}}
+function setLock(u){unlocked=u;document.body.classList.toggle('locked',!u);$('lockBtn').textContent=u?t('logout'):t('login');$('warnDays').disabled=!u;
+  if(!u){['dlg','qd','bd','prd'].forEach(id=>$(id).classList.add('hide'))}clearTimeout(idleT);if(u)idleT=setTimeout(()=>setLock(false),15*60e3);render();refreshShown()}
+['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(unlocked){clearTimeout(idleT);idleT=setTimeout(()=>setLock(false),15*60e3)}},{passive:true}));
+function openPin(mode){pinMode=mode;$('pinErr').classList.add('hide');$('pin1').value='';$('pin2').value='';
+  const setting=mode!=='enter';$('pin2Wrap').classList.toggle('hide',!setting);
+  $('pinTitle').textContent=mode==='enter'?t('enterPinT'):mode==='new'?t('setPinT'):t('newPinT');
+  $('pinHelp').textContent=mode==='enter'?t('enterPinH'):t('setPinH');
+  $('pinGo').textContent=setting?t('setPinBtn'):t('unlock');$('pinChange').classList.add('hide');
+  $('pinD').classList.remove('hide');setTimeout(()=>$('pin1').focus(),30)}
+const pinErr=m=>{$('pinErr').textContent=m;$('pinErr').classList.remove('hide')};
+$('lockBtn').onclick=()=>{if(unlocked){setLock(false);return}openPin(st.pin?'enter':'new')};
+$('pinCancel').onclick=()=>$('pinD').classList.add('hide');
+$('pinF').addEventListener('submit',async e=>{e.preventDefault();const p=$('pin1').value.trim();
+  if(pinMode==='enter'){if(await hashPin(p)===st.pin){$('pinD').classList.add('hide');setLock(true)}else{pinErr(t('pinWrong'));$('pin1').value=''}return}
+  if(!/^\d{4,}$/.test(p))return pinErr(t('pinShort'));if(p!==$('pin2').value.trim())return pinErr(t('pinMismatch'));
+  st.pin=await hashPin(p);saveSt();$('pinD').classList.add('hide');setLock(true)});
+$('pinChange').onclick=()=>openPin('change');$('chgPin').onclick=()=>openPin('change');
+
+load();loadPromos();applyLang();setLock(false);render();$('q').focus();photoLoadAll().then(()=>{render();refreshShown()});
+}
+</script>
+</body>
+</html>
