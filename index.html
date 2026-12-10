@@ -1149,6 +1149,10 @@ const pinErr=m=>{$('pinErr').textContent=m;$('pinErr').classList.remove('hide')}
 $('lockBtn').onclick=()=>{if(unlocked){setLock(false);return}openPin(CLOUD&&cloudHasPin!==null?(cloudHasPin?'enter':'new'):(st.pin?'enter':'new'))};
 $('pinCancel').onclick=()=>$('pinD').classList.add('hide');
 let afterLogin=null;
+/* exporting (downloads, copies, print, email) needs the manager PIN */
+const PIN_EXPORT='#xlsBtn,#expBtn,#copyBtn,#repPrint,#repCsv,#repAllX,#repCopy,#repMailX,#repMailT,[data-copy]';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest(PIN_EXPORT);if(!b||unlocked)return;
+  e.preventDefault();e.stopImmediatePropagation();afterLogin=()=>b.click();$('lockBtn').click()},true);
 $('pinCancel').addEventListener('click',()=>{afterLogin=null});
 const unlockWith=h=>{st.pin=h;saveSt();pinHash=null;$('pinD').classList.add('hide');setLock(true);pinHash=h;flush();if(afterLogin){const f=afterLogin;afterLogin=null;f()}};
 $('pinF').addEventListener('submit',async e=>{e.preventDefault();const p=$('pin1').value.trim();const h=await hashPin(p);
