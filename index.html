@@ -60,8 +60,8 @@ body:not(.locked) .lockb{background:rgba(0,0,0,.25)!important;border-color:trans
   </div>
   <nav class="tabs" id="tabs">
     <button type="button" data-v="find"><span data-t="tFind">Find</span></button>
-    <button type="button" data-v="promos"><span data-t="tPromos">Promotions</span><span class="badge p hide" id="bPromo"></span></button>
     <button type="button" data-v="products"><span data-t="tProducts">Products</span></button>
+    <button type="button" data-v="promos"><span data-t="tPromos">Promotions</span><span class="badge p hide" id="bPromo"></span></button>
     <button type="button" data-v="stock"><span data-t="tStock">Stock</span><span class="badge hide" id="bStock"></span></button>
     <button type="button" data-v="dates"><span data-t="tDates">Best before</span><span class="badge hide" id="bDates"></span></button>
     <button type="button" data-v="barcodes"><span data-t="tBarcodes">Barcodes</span><span class="badge u hide" id="bUnt"></span><span class="badge hide" id="bBar"></span></button>
@@ -194,7 +194,8 @@ body:not(.locked) .lockb{background:rgba(0,0,0,.25)!important;border-color:trans
     <p class="mut" data-t="ioCols">CSV columns: barcode, code, name, brand, aisle, shelf, price, qty, min, best before, barcode status, notes. A list with a price or qty column updates those all at once.</p>
     <div class="chips">
       <button type="button" id="impBtn" data-t="loadCsv">Load CSV file</button>
-      <input type="file" id="imp" accept=".csv,.json,text/csv,text/plain,application/json" class="hide">
+      <input type="file" id="imp" accept=".xlsx,.csv,.json,text/csv,text/plain,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hide">
+      <button type="button" class="pri" id="xlsBtn" data-t="dlList">Download list as Excel</button>
       <button type="button" id="expBtn" data-t="saveBackup">Save backup file</button>
       <button type="button" id="copyBtn" data-t="copyList">Copy list as text</button>
       <button type="button" id="pasteBtn" data-t="pasteList">Paste a list</button>
@@ -391,6 +392,7 @@ body:not(.locked) .lockb{background:rgba(0,0,0,.25)!important;border-color:trans
   </div>
 </div>
 
+<div id="toast" class="hide" role="status" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--g);color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:20;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.25)"></div>
 <input type="file" accept="image/*" capture="environment" id="fCam" class="hide">
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
 <script>
@@ -415,8 +417,8 @@ barHelp:'Mark each product: does its barcode scan at the till? Products that nee
 copyGrp:'Copy this list',copied:'List copied. Paste it into WhatsApp or an email.',copyBlocked:'Copy blocked here. The list is in the box below: select it and copy.',
 brandPh:'Search brands',noBrand:'No brand',
 ioTitle:'Load or back up the list',ioHelp:'The list is saved on this device. "Save backup file" saves all products and promotions in one file. Load that file on another phone or the till computer to copy everything across. Photos stay on the device they were taken on.',
-ioCols:'CSV columns: barcode, code, name, brand, aisle, shelf, price, qty, min, best before, barcode status, notes. A list with a price or qty column updates those all at once.',
-loadCsv:'Load backup or CSV file',saveBackup:'Save backup file',copyList:'Copy list as text',pasteList:'Paste a list',pasteGo:'Add these products',
+ioCols:'Excel or CSV columns: Barcode, Product code, Product name, Brand, Aisle, Shelf, Price (R), Stock on hand, Warn at, Best before, Barcode status, Notes. "Download list as Excel" gives you this exact layout to fill in. Empty cells never wipe what the app already has.',
+loadCsv:'Load Excel, CSV or backup file',dlList:'Download list as Excel',xlsxBad:'Could not read that Excel file. Save it as .xlsx and try again.',masterDone:'Product list updated from the master Excel file.',saveBackup:'Save backup file',copyList:'Copy list as text',pasteList:'Paste a list',pasteGo:'Add these products',
 loaded:'Loaded: {a} new, {u} updated.',nothingLoad:'Nothing found to load.',backupSaved:'Backup file saved (check Downloads). If nothing downloaded, use "Copy list as text".',noDownload:'Download not allowed here. Use "Copy list as text".',listCopied:'List copied. Paste it into a note, email or WhatsApp to keep it safe.',
 saveFail:'Could not save on this device. Use "Save backup file" so nothing is lost.',
 sample:'Sample products are shown until you add or load your own.',pointAt:'Point at the barcode',holdSteady:"Hold the phone steady, about a hand's length away.",photoInstead:'Take a photo instead',
@@ -441,8 +443,8 @@ barHelp:'Merk elke produk: skandeer sy strepieskode by die kasregister? Produkte
 copyGrp:'Kopieer hierdie lys',copied:'Lys gekopieer. Plak dit in WhatsApp of ’n e-pos.',copyBlocked:'Kopieer word hier geblokkeer. Die lys is in die blokkie hieronder: kies dit en kopieer.',
 brandPh:'Soek handelsname',noBrand:'Geen handelsnaam',
 ioTitle:'Laai of rugsteun die lys',ioHelp:'Die lys word op hierdie toestel gestoor. "Stoor rugsteunlêer" stoor alle produkte en promosies in een lêer. Laai daardie lêer op ’n ander foon of die kasregister-rekenaar om alles oor te skuif. Foto’s bly op die toestel waarmee hulle geneem is.',
-ioCols:'CSV-kolomme: barcode, code, name, brand, aisle, shelf, price, qty, min, best before, barcode status, notes. ’n Lys met ’n prys- of hoeveelheidkolom werk dit alles gelyk by.',
-loadCsv:'Laai rugsteun- of CSV-lêer',saveBackup:'Stoor rugsteunlêer',copyList:'Kopieer lys as teks',pasteList:'Plak ’n lys',pasteGo:'Voeg hierdie produkte by',
+ioCols:'Excel- of CSV-kolomme: Barcode, Product code, Product name, Brand, Aisle, Shelf, Price (R), Stock on hand, Warn at, Best before, Barcode status, Notes. "Laai lys af as Excel" gee jou presies hierdie uitleg om in te vul. Leë selle vee nooit uit wat die app reeds het nie.',
+loadCsv:'Laai Excel-, CSV- of rugsteunlêer',dlList:'Laai lys af as Excel',xlsxBad:'Kon nie daardie Excel-lêer lees nie. Stoor dit as .xlsx en probeer weer.',masterDone:'Produklys bygewerk vanaf die hoof-Excel-lêer.',saveBackup:'Stoor rugsteunlêer',copyList:'Kopieer lys as teks',pasteList:'Plak ’n lys',pasteGo:'Voeg hierdie produkte by',
 loaded:'Gelaai: {a} nuut, {u} opgedateer.',nothingLoad:'Niks gevind om te laai nie.',backupSaved:'Rugsteunlêer gestoor (kyk in Downloads). As niks afgelaai het nie, gebruik "Kopieer lys as teks".',noDownload:'Aflaai word hier nie toegelaat nie. Gebruik "Kopieer lys as teks".',listCopied:'Lys gekopieer. Plak dit in ’n nota, e-pos of WhatsApp om dit veilig te hou.',
 saveFail:'Kon nie op hierdie toestel stoor nie. Gebruik "Stoor rugsteunlêer" sodat niks verlore gaan nie.',
 sample:'Voorbeeldprodukte word gewys totdat jy jou eie byvoeg of laai.',pointAt:'Rig op die strepieskode',holdSteady:'Hou die foon stil, omtrent ’n handlengte weg.',photoInstead:'Neem eerder ’n foto',
@@ -468,7 +470,7 @@ const cleanNum=v=>{let x=String(v??'').replace(/[R\s\u00a0]/gi,'');if(/,/.test(x
 const parseP=v=>{const x=cleanNum(v);if(!x)return'';const n=Number(x);return isFinite(n)&&n>=0?n.toFixed(2):null};
 const fmtP=p=>p===''||p==null?'':'R '+Number(p).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const parseN=v=>{const x=cleanNum(v);if(!x)return'';const n=Number(x);return isFinite(n)&&n>=0?String(n):null};
-const parseDate=v=>{const x=String(v??'').trim();if(!x)return'';let m=x.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=x.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return''};
+const parseDate=v=>{const x=String(v??'').trim();if(!x)return'';if(/^\d{5}(\.\d+)?$/.test(x)){const d=new Date(Date.UTC(1899,11,30)+Math.floor(+x)*864e5);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}let m=x.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=x.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return''};
 const parseBcs=v=>{const x=norm(v);if(!x)return'';if(/ok|fine|reg|yes|ja|scan/.test(x)&&!/not|nie/.test(x))return'ok';if(/stick|plak/.test(x))return'sticker';if(/head|hoof|ho\b|fix/.test(x))return'ho';return''};
 
 const isLow=i=>i.qty!==''&&i.qty!=null&&(Number(i.qty)<=0||(i.min!==''&&i.min!=null&&Number(i.qty)<=Number(i.min)));
@@ -862,14 +864,43 @@ function sheetXml(r){const rows=[[r.title],[t('generated')+' '+nowStr()],[r.sum.
   const body=rows.map((row,ri)=>`<row r="${ri+1}">${row.map((v,ci)=>{const ref=colL(ci)+(ri+1);const st=ri===0?' s="1"':ri===4?' s="2"':'';
     return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:v===''?'':`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('');
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x,k)=>`<col min="${k+1}" max="${k+1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`}
-function makeXlsx(reps){const nm=reps.map((r,k)=>(r.title.split(' – ')[0].replace(/[\\/?*\[\]:]/g,'').slice(0,28)||'Sheet')+(reps.filter(x=>x.title.split(' – ')[0]===r.title.split(' – ')[0]).length>1?' '+(k+1):''));
-  const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${reps.map((r,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+function makeXlsx(reps){const nm0=reps.map((r,k)=>(r.title.split(' – ')[0].replace(/[\\/?*\[\]:]/g,'').slice(0,28)||'Sheet')+(reps.filter(x=>x.title.split(' – ')[0]===r.title.split(' – ')[0]).length>1?' '+(k+1):''));
+  return makeBook(reps.map((r,k)=>({name:nm0[k],xml:sheetXml(r)})))}
+function makeBook(sheets){
+  const files=[['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((r,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
     ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${reps.map((r,k)=>`<sheet name="${xe(nm[k])}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join('')}</sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${reps.map((r,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join('')}<Relationship Id="rId${reps.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
-    ['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0059A9"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
-    ...reps.map((r,k)=>[`xl/worksheets/sheet${k+1}.xml`,sheetXml(r)])];
+    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((r,k)=>`<sheet name="${xe(r.name)}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((r,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0059A9"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((r,k)=>[`xl/worksheets/sheet${k+1}.xml`,r.xml])];
   return zip(files)}
+const LIST_COLS=['Barcode','Product code','Product name','Brand','Aisle','Shelf','Price (R)','Stock on hand','Warn at','Best before','Barcode status','Notes'];
+const bcsWord={ok:'ok',sticker:'sticker',ho:'head office','':''};
+function listSheetXml(header,rows,textCols){const w=header.map((h,k)=>Math.min(50,Math.max(h.length,...rows.map(r=>String(r[k]??'').length))+3));
+  const cell=(v,ref,st)=>typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:v===''||v==null?(st?`<c r="${ref}"${st}/>`:''):`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  const body=[header,...rows].map((row,ri)=>`<row r="${ri+1}">${row.map((v,ci)=>cell(v,colL(ci)+(ri+1),ri===0?' s="2"':textCols.includes(ci)?' s="3"':'')).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x,k)=>`<col min="${k+1}" max="${k+1}" width="${x}" customWidth="1"${textCols.includes(k)?' style="3"':''}/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`}
+function listRows(){return items.slice().sort(byAisle).map(i=>{const n=v=>v===''||v==null||!isFinite(Number(v))?(v||''):Number(v);
+  return[i.bar,i.code,i.name,i.brand,i.aisle,i.shelf,n(i.price),n(i.qty),n(i.min),i.na?'N/A':batchesOf(i).map(b=>b.bb).join('|'),bcsWord[i.bcs||''],i.notes]})}
+/* read .xlsx files (Excel) */
+async function unzipX(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder();let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+  for(let k=0;k<n;k++){const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=dec.decode(u8.subarray(p+46,p+46+nl));const st0=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);files[name]={method,data:u8.subarray(st0,st0+csize)};p+=46+nl+xl+cl}
+  return async name=>{const f=files[name];if(!f)return null;let d=f.data;if(f.method===8){const st=new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'));d=new Uint8Array(await new Response(st).arrayBuffer())}return dec.decode(d)}}
+async function readXlsx(buf){const get=await unzipX(buf),P=new DOMParser(),x=s=>P.parseFromString(s,'application/xml');
+  const wb=x(await get('xl/workbook.xml'));const sh0=[...wb.getElementsByTagName('sheet')][0];const rid=sh0.getAttribute('r:id');
+  const rel=[...x(await get('xl/_rels/workbook.xml.rels')).getElementsByTagName('Relationship')].find(r=>r.getAttribute('Id')===rid);let tg=rel.getAttribute('Target');tg=tg.startsWith('/')?tg.slice(1):'xl/'+tg.replace(/^\.\//,'');
+  const ssT=await get('xl/sharedStrings.xml');const ss=ssT?[...x(ssT).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(q=>q.textContent).join('')):[];
+  const rows=[];for(const r of x(await get(tg)).getElementsByTagName('row')){const row=[];for(const c of r.getElementsByTagName('c')){const col=c.getAttribute('r').replace(/\d+/g,'').split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
+      const ty=c.getAttribute('t'),ve=c.getElementsByTagName('v')[0];row[col]=ty==='s'?(ss[+ve?.textContent]??''):ty==='inlineStr'?[...c.getElementsByTagName('t')].map(q=>q.textContent).join(''):(ve?ve.textContent:'')}
+    rows.push(Array.from(row,v=>v??''))}
+  return rows}
+/* master product list on the website (products.xlsx next to the app) */
+async function loadMaster(){if(!/^https?:/.test(location.protocol))return;
+  try{const r=await fetch('products.xlsx',{cache:'no-store'});if(!r.ok)return;const buf=await r.arrayBuffer();const sig=buf.byteLength+'-'+crc32(new Uint8Array(buf));if(st.master===sig)return;
+    const msg=importRows(await readXlsx(buf));st.master=sig;saveSt();toast(t('masterDone')+' '+msg)}catch(e){}}
+function toast(m){const d=$('toast');d.textContent=m;d.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>d.classList.add('hide'),7000)}
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const fname=x=>x.replace(/[^\w ().-]/g,'').trim()+' '+today()+'.xlsx';
 function csvFallback(r){const q=v=>/[",\n;]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
@@ -897,14 +928,15 @@ function parseCSV(s){const rows=[];let row=[],f='',q=false;
     else if(ch=='"')q=true;else if(ch==','||ch==';'||ch=='\t'){row.push(f);f=''}
     else if(ch=='\n'){row.push(f);rows.push(row);row=[];f=''}else if(ch!='\r')f+=ch}
   if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(c=>c.trim()))}
-function importText(s){
-  const rows=parseCSV(s);if(!rows.length)return t('nothingLoad');
+function importText(s){return importRows(parseCSV(s))}
+function importRows(rows){
+  rows=rows.filter(r=>r.some(c=>String(c).trim()));if(!rows.length)return t('nothingLoad');
   let map={bar:0,code:1,name:2,aisle:3,shelf:4,notes:5,price:6,pdate:7},start=0;
   const h=rows[0].map(norm);
   if(h.some(x=>/barcode|name|aisle|code|naam|gang/.test(x))){
     start=1;const f=re=>h.findIndex(x=>re.test(x));
     map={bar:f(/bar|ean|upc|strepie/),code:f(/^(product ?|produk)?(code|kode)$|sku|item ?(no|code)|stock ?code/),name:f(/name|naam|desc|beskryw/),brand:f(/brand|handelsnaam|merk/),aisle:f(/aisle|isle|gang|location/),shelf:f(/shelf|rak|spot|bay/),
-      price:f(/^price$|^prys$|selling|verkoop/),pdate:f(/price updated|prys opgedateer/),qty:f(/^(qty|quantity|on hand|stock on hand|voorraad|aantal|hoeveelheid)/),min:f(/^min|reorder|low|waarsku/),bb:f(/best|expir|verval/),bcs:f(/status/),notes:f(/note|nota/)};
+      price:f(/^(price|prys)(?!.*(updat|opgedateer))|selling|verkoop/),pdate:f(/price updated|prys opgedateer/),qty:f(/^(qty|quantity|on hand|stock on hand|voorraad|aantal|hoeveelheid)/),min:f(/^min|reorder|low|waarsku|^warn/),bb:f(/best|expir|verval/),bcs:f(/status|scan/),notes:f(/note|nota/)};
   }
   leaveSample();let a=0,u=0;
   for(const r of rows.slice(start)){
@@ -925,8 +957,11 @@ function toCSV(){
   const cols=['bar','code','name','brand','aisle','shelf','price','priceDate','qty','min','bbx','bcs','notes'];
   return['barcode,code,name,brand,aisle,shelf,price,price updated,qty,min,best before,barcode status,notes',...items.map(i=>cols.map(c=>q(String(c==='bbx'?(i.na?'N/A':batchesOf(i).map(b=>b.bb).join('|')):(i[c]||'')))).join(','))].join('\n');
 }
+$('xlsBtn').onclick=()=>{try{saveBlob(makeBook([{name:'Products',xml:listSheetXml(LIST_COLS,listRows(),[0,1,9])}]),'Aisle Finder products '+today()+'.xlsx');$('ioMsg').textContent=t('dlDone')}catch(e){$('ioMsg').textContent=t('noDownload')}};
 $('impBtn').onclick=()=>$('imp').click();
-$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();e.target.value='';
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';
+  if(/\.xlsx$/i.test(f.name)){try{$('ioMsg').textContent=importRows(await readXlsx(await f.arrayBuffer()))}catch(x){$('ioMsg').textContent=t('xlsxBad')}return}
+  const txt=await f.text();
   let j=null;try{j=JSON.parse(txt)}catch(x){}
   if(j&&Array.isArray(j.items)){leaveSample();let a=0,u=0;for(const it of j.items){const ex=items.find(x=>x.id===it.id);if(ex){Object.assign(ex,it);u++}else{items.push(it);a++}}
     for(const p of (j.promos||[])){const ex=promos.find(x=>x.id===p.id);if(ex)Object.assign(ex,p);else promos.push(p)}
@@ -992,7 +1027,7 @@ $('pinF').addEventListener('submit',async e=>{e.preventDefault();const p=$('pin1
   st.pin=await hashPin(p);saveSt();$('pinD').classList.add('hide');setLock(true)});
 $('pinChange').onclick=()=>openPin('change');$('chgPin').onclick=()=>openPin('change');
 
-load();loadPromos();applyLang();setLock(false);render();$('q').focus();photoLoadAll().then(()=>{render();refreshShown()});
+load();loadPromos();applyLang();setLock(false);render();loadMaster();$('q').focus();photoLoadAll().then(()=>{render();refreshShown()});
 }
 </script>
 </body>
