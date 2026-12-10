@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0059a9">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aisle Finder">
 <title>Aisle Finder</title>
 <meta name="claude:search" content="A bilingual English and Afrikaans shop-floor app for a farm and hardware store. Scan or type a barcode, code, name or brand to see the aisle, shelf, price, stock and best-before date. Tabs track which barcodes scan at the till, low stock, products per brand and items close to their best-before date. Like a simple stock control and stock locator tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1102,6 +1109,7 @@ $('pinF').addEventListener('submit',async e=>{e.preventDefault();const p=$('pin1
   unlockWith(h)});
 $('pinChange').onclick=()=>openPin('change');$('chgPin').onclick=()=>openPin('change');
 
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 load();loadPromos();applyLang();setLock(false);render();loadMaster();if(CLOUD){setSync(pendingN()?'login':'saving');pull()}$('q').focus();photoLoadAll().then(()=>{render();refreshShown()});
 }
 </script>
